@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Голосовий зліпок — інтерактивна лабораторія • Інформатика 6 клас</title>
+<meta name="description" content="Біометрична аутентифікація за голосовим зліпком: запиши зліпок, перевір голос, спіймай діпфейк.">
+<meta name="theme-color" content="#F5F7FE">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232457F5'/%3E%3Cpath d='M7 16h2M11 11v10M15 7v18M19 10v12M23 13v6M27 15v2' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#F5F7FE;--bg2:#EDF1FB;--surface:#FFFFFF;--surface2:#F8FAFF;
+ --ink:#0A1230;--body-c:#3A4364;--muted:#6B7390;--line:#DDE3F5;
+ --blue:#2457F5;--blue2:#4F7DFF;--cyan:#00A9CE;--violet:#7A3BFF;--magenta:#E93CAC;--amber:#EE9B00;--green:#0FA968;--red:#E5484D;
+ --blue-t:#E4EBFF;--cyan-t:#DFF6FC;--violet-t:#EFE7FF;--magenta-t:#FDE7F4;--amber-t:#FFF1D6;--green-t:#DFF7EC;--red-t:#FDE7E8;
+ --disp:'Unbounded',system-ui,sans-serif;--bf:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+ --nav-h:66px;--shadow:0 18px 50px rgba(36,87,245,.10),0 2px 8px rgba(10,18,48,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scrollbar-color:var(--blue2) #E9EDFA;scrollbar-width:thin}
+body{background:var(--bg);color:var(--body-c);font:16px/1.6 var(--bf);overflow-x:hidden}
+::selection{background:var(--blue);color:#fff}
+::-webkit-scrollbar{width:12px;height:10px}
+::-webkit-scrollbar-track{background:#E9EDFA;border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--blue2),var(--cyan));border-radius:8px;border:2px solid #E9EDFA}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--blue),var(--violet))}
+h1,h2,h3{color:var(--ink);font-family:var(--disp);line-height:1.15;font-weight:700}
+p{max-width:70ch}
+a{color:var(--blue);text-decoration:none}
+button{font-family:var(--bf);cursor:pointer;border:none;background:none;color:inherit}
+img,svg,canvas{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px;border-radius:8px}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 26s ease-in-out infinite alternate}
+.o1{width:52vw;height:52vw;left:-14vw;top:-18vw;background:radial-gradient(circle,#BFD0FF,transparent 65%)}
+.o2{width:44vw;height:44vw;right:-12vw;top:6vh;background:radial-gradient(circle,#C9F2FB,transparent 65%);animation-delay:-8s}
+.o3{width:40vw;height:40vw;left:22vw;bottom:-20vw;background:radial-gradient(circle,#E4D6FF,transparent 65%);animation-delay:-16s}
+.o4{width:26vw;height:26vw;right:14vw;bottom:8vh;background:radial-gradient(circle,#FFE9C2,transparent 65%);opacity:.4;animation-delay:-4s}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(5vw,4vh) scale(1.12)}}
+.grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E")}
+main,footer,nav,.toasts{position:relative;z-index:2}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--magenta))}
+nav{position:fixed;top:0;left:0;right:0;height:var(--nav-h);z-index:50;display:flex;align-items:center;background:rgba(248,250,255,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:.3s}
+nav.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 30px rgba(10,18,48,.06)}
+.nav-in{width:min(1240px,100%);margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font:800 15px var(--disp);color:var(--ink)}
+.logo b{color:var(--blue)}
+.logo-bars{display:flex;align-items:center;gap:2.5px;height:22px}
+.logo-bars i{width:3.5px;border-radius:3px;background:linear-gradient(180deg,var(--blue),var(--cyan));animation:eq 1.1s ease-in-out infinite alternate}
+.logo-bars i:nth-child(1){height:8px}.logo-bars i:nth-child(2){height:16px;animation-delay:-.3s}.logo-bars i:nth-child(3){height:22px;animation-delay:-.6s}.logo-bars i:nth-child(4){height:13px;animation-delay:-.15s}.logo-bars i:nth-child(5){height:7px;animation-delay:-.45s}
+@keyframes eq{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{font:600 13.5px var(--bf);color:var(--muted);padding:8px 11px;border-radius:10px;position:relative;transition:.2s}
+.nav-links a:hover{color:var(--ink);background:var(--blue-t)}
+.nav-links a.on{color:var(--blue)}
+.nav-links a.on::after{content:"";position:absolute;left:11px;right:11px;bottom:3px;height:2.5px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.nav-act{display:flex;align-items:center;gap:10px}
+.icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1.5px solid var(--line);color:var(--blue);transition:.2s}
+.icon-btn:hover{transform:translateY(-1px);border-color:var(--blue2)}
+.icon-btn.muted{color:var(--muted);background:var(--bg2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font:700 14.5px var(--bf);padding:11px 18px;border-radius:14px;transition:.2s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(120deg,var(--blue),var(--violet));color:#fff;box-shadow:0 10px 26px rgba(36,87,245,.32)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(36,87,245,.4)}
+.btn.soft{background:var(--blue-t);color:var(--blue)}
+.btn.soft:hover{background:#D6E1FF;transform:translateY(-1px)}
+.btn.ghost{background:var(--surface);border:1.5px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--blue2);transform:translateY(-1px)}
+.btn.danger{background:var(--red-t);color:var(--red)}
+.btn.danger:hover{background:#FBD9DB;transform:translateY(-1px)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.menu-btn{display:none}
+.mobile-menu{display:none;position:fixed;top:var(--nav-h);left:0;right:0;z-index:49;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 22px 18px;flex-direction:column;gap:2px;box-shadow:0 24px 50px rgba(10,18,48,.12)}
+.mobile-menu.open{display:flex}
+.mobile-menu a{padding:11px 10px;border-radius:10px;font-weight:600;color:var(--ink)}
+.mobile-menu a:hover{background:var(--blue-t);color:var(--blue)}
+.wrap{width:min(1240px,100%);margin:0 auto;padding:0 22px}
+.sec{padding:92px 0;position:relative;scroll-margin-top:calc(var(--nav-h) + 14px)}
+.sec-head{margin-bottom:42px;max-width:840px}
+.kicker{font:700 12px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--acc,var(--blue));display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.kicker::before{content:"";width:26px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--acc,var(--blue)),var(--cyan))}
+.h2{font-size:clamp(1.7rem,3.4vw,2.6rem);margin-bottom:14px}
+.lead{font-size:17px;color:var(--muted)}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.rev{opacity:0;transform:translateY(28px)}
+.rev.in{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0)*95ms)}
+.tag{display:inline-flex;align-items:center;gap:6px;font:700 11.5px var(--mono);padding:5px 11px;border-radius:999px;letter-spacing:.06em}
+.hero{min-height:100svh;display:flex;align-items:center;padding:calc(var(--nav-h) + 46px) 0 60px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center;width:100%}
+.hero h1{font-size:clamp(2.3rem,5.3vw,4.1rem);font-weight:800;margin:18px 0 20px}
+.grad{background:linear-gradient(100deg,var(--blue) 10%,var(--cyan) 55%,var(--violet) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:18px;max-width:52ch}
+.hero-cta{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.hero-stats{display:flex;gap:34px;margin-top:44px;flex-wrap:wrap}
+.stat b{font:700 clamp(1.4rem,2.4vw,1.9rem)/1.1 var(--mono);color:var(--ink);display:block}
+.stat b em{font-style:normal;color:var(--blue)}
+.stat span{font-size:12.5px;color:var(--muted);max-width:21ch;display:block;margin-top:5px}
+.instrument{position:relative;padding:18px;border-radius:26px}
+.inst-top{display:flex;align-items:center;gap:8px;padding:2px 6px 14px}
+.dot{width:10px;height:10px;border-radius:50%}
+.inst-title{font:700 11.5px var(--mono);letter-spacing:.14em;color:var(--muted);margin-left:6px}
+.live-pill{margin-left:auto;display:flex;align-items:center;gap:7px;font:700 10.5px var(--mono);color:var(--green);background:var(--green-t);padding:4px 10px;border-radius:999px}
+.live-pill i{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.inst-screen{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#0B1440,#101B52);border:1.5px solid #1C2A6B}
+.inst-screen canvas{width:100%;height:300px}
+.inst-read{display:flex;gap:10px;padding:14px 4px 2px;flex-wrap:wrap}
+.read-chip{font:700 11.5px var(--mono);color:var(--ink);background:var(--surface2);border:1.5px solid var(--line);padding:6px 11px;border-radius:10px}
+.read-chip b{color:var(--blue)}
+.float-chip{position:absolute;font:700 12px var(--mono);padding:9px 14px;border-radius:14px;box-shadow:var(--shadow);animation:floaty 5.5s ease-in-out infinite alternate;z-index:3}
+.fc1{top:-16px;right:26px;background:var(--cyan-t);color:#00708A;border:1.5px solid #B5E7F2}
+.fc2{bottom:64px;left:-22px;background:var(--magenta-t);color:#B0247F;border:1.5px solid #F6C6E3;animation-delay:-2.4s}
+.fc3{bottom:-14px;right:44px;background:var(--green-t);color:#0B7A4C;border:1.5px solid #BEE9D4;animation-delay:-1.2s}
+@keyframes floaty{from{transform:translateY(-7px)}to{transform:translateY(7px)}}
+.tick{border-block:1.5px solid var(--line);background:var(--surface);overflow:hidden;padding:13px 0}
+.tick-in{display:flex;width:max-content;animation:tick 30s linear infinite}
+.tick span{font:700 12.5px var(--mono);letter-spacing:.2em;color:var(--muted);padding:0 26px;white-space:nowrap}
+.tick span b{color:var(--blue)}
+@keyframes tick{to{transform:translateX(-50%)}}
+.bio-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.bio-card{padding:26px 22px;text-align:center;position:relative;transition:.25s}
+.bio-card:hover{transform:translateY(-6px);border-color:var(--acc);box-shadow:0 24px 54px rgba(10,18,48,.12)}
+.bio-ico{width:74px;height:74px;margin:0 auto 16px;border-radius:22px;display:grid;place-items:center;background:var(--accT);color:var(--acc);transition:.3s}
+.bio-card:hover .bio-ico{transform:rotate(-6deg) scale(1.06)}
+.bio-card h3{font:800 15.5px var(--bf);margin-bottom:8px}
+.bio-card p{font-size:13px;color:var(--muted);margin:0 auto}
+.bio-card.hot{border-color:var(--blue);background:linear-gradient(180deg,#fff,var(--blue-t))}
+.bio-hot-tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,var(--blue),var(--violet));color:#fff;font:800 10.5px var(--mono);letter-spacing:.12em;padding:5px 13px;border-radius:999px;white-space:nowrap}
+.etym{margin-top:22px;padding:18px 24px;border-radius:16px;background:var(--amber-t);border:1.5px dashed #F2CE8A;font-size:14.5px;color:#7A5200}
+.lab-sec{background:linear-gradient(180deg,transparent,rgba(228,235,255,.55) 18%,rgba(228,235,255,.55) 82%,transparent)}
+.lab-grid{display:grid;grid-template-columns:1.5fr .92fr;gap:22px;align-items:start}
+.viz-card{padding:20px;position:relative}
+.viz-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.viz-status{display:flex;align-items:center;gap:8px;font:700 11.5px var(--mono);color:var(--muted)}
+.viz-status i{width:9px;height:9px;border-radius:50%;background:#C3CBE8;transition:.3s}
+.viz-status.rec i{background:var(--red);animation:blink 1s infinite}
+.viz-status.rec{color:var(--red)}
+.viz-status.ok i{background:var(--green)}
+.seg{display:inline-flex;background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{font:700 12.5px var(--bf);color:var(--muted);padding:7px 13px;border-radius:9px;transition:.2s}
+.seg button.on{background:var(--surface);color:var(--blue);box-shadow:0 3px 10px rgba(10,18,48,.1)}
+.lab-screen{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#0B1440,#131F5E);border:1.5px solid #1C2A6B}
+.lab-screen canvas{width:100%;height:320px}
+.lab-hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity .4s}
+.lab-hint span{font:700 12.5px var(--mono);color:#8FA2FF;background:rgba(11,20,64,.75);border:1px solid #2A3B8F;padding:9px 16px;border-radius:12px;text-align:center}
+.lab-hint.hide{opacity:0}
+.rec-badge{position:absolute;top:12px;right:12px;display:none;align-items:center;gap:10px;background:rgba(11,20,64,.85);border:1px solid #2A3B8F;border-radius:12px;padding:7px 12px}
+.rec-badge.show{display:flex}
+.rec-badge svg{width:30px;height:30px;transform:rotate(-90deg)}
+.rec-badge circle{fill:none;stroke-width:3.5}
+.rec-bg{stroke:#26377F}
+.rec-fg{stroke:#FF5D73;stroke-linecap:round;stroke-dasharray:82;stroke-dashoffset:82}
+.rec-badge b{font:700 13px var(--mono);color:#FF8FA0}
+.readouts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.meter{flex:1;min-width:120px;background:var(--surface2);border:1.5px solid var(--line);border-radius:13px;padding:9px 13px}
+.meter small{display:block;font:700 10.5px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.meter b{font:700 17px var(--mono);color:var(--ink)}
+.meter b em{font-style:normal;font-size:11px;color:var(--muted)}
+.vec-mini{display:flex;align-items:flex-end;gap:3px;height:26px;margin-top:3px}
+.vec-mini i{flex:1;background:linear-gradient(180deg,var(--cyan),var(--blue));border-radius:2px;min-height:3px;transition:height .18s}
+.challenge{margin-top:14px;display:none;align-items:center;gap:12px;background:var(--violet-t);border:1.5px solid #D9C6FF;border-radius:14px;padding:11px 16px}
+.challenge.show{display:flex}
+.challenge small{font:800 11px var(--mono);letter-spacing:.1em;color:var(--violet);white-space:nowrap}
+.challenge b{font:700 19px var(--mono);letter-spacing:.28em;color:var(--ink)}
+.lab-actions{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.big-btn{flex:1;min-width:190px;display:flex;align-items:center;gap:13px;text-align:left;padding:13px 17px;border-radius:16px;transition:.2s;color:#fff}
+.big-btn:hover{transform:translateY(-2px)}
+.big-btn:active{transform:scale(.98)}
+.big-btn .n{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font:700 15px var(--mono);flex:none;background:rgba(255,255,255,.2)}
+.big-btn small{display:block;font:800 10.5px var(--mono);letter-spacing:.12em;opacity:.8}
+.big-btn b{font-size:15.5px;font-weight:800}
+.big-btn.enroll{background:linear-gradient(120deg,var(--blue),var(--violet));box-shadow:0 12px 28px rgba(36,87,245,.32)}
+.big-btn.verify{background:linear-gradient(120deg,var(--cyan),#0E7FE0);box-shadow:0 12px 28px rgba(0,169,206,.3)}
+.big-btn.pulse{animation:pulse 1s ease-in-out 2}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(36,87,245,.5)}50%{box-shadow:0 0 0 14px rgba(36,87,245,0)}}
+.attack-row{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.attack-note{font-size:12.5px;color:var(--muted)}
+.verdict{display:none;margin-top:18px;border-radius:18px;padding:18px;gap:18px;align-items:center;border:2px solid;flex-wrap:wrap}
+.verdict.show{display:flex}
+.verdict.grant{background:var(--green-t);border-color:#9FE3C4}
+.verdict.deny{background:var(--red-t);border-color:#F5B9BC}
+.verdict.spoof{background:var(--magenta-t);border-color:#F3B5DC}
+.gauge{position:relative;width:104px;height:104px;flex:none}
+.gauge svg{width:104px;height:104px;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:9;stroke-linecap:round}
+.gauge .gbg{stroke:rgba(10,18,48,.1)}
+.gauge .gfg{stroke:var(--green);stroke-dasharray:264;stroke-dashoffset:264;transition:stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1),stroke .4s}
+.gauge b{position:absolute;inset:0;display:grid;place-items:center;font:700 21px var(--mono);color:var(--ink)}
+.verdict-txt{flex:1;min-width:210px}
+.stamp{font:800 clamp(1.05rem,2vw,1.4rem) var(--disp);animation:stamp .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes stamp{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+.verdict.grant .stamp{color:#0B7A4C}.verdict.deny .stamp{color:#C22F35}.verdict.spoof .stamp{color:#B0247F}
+.verdict-why{font-size:13.5px;margin-top:6px;color:var(--body-c)}
+.verdict-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.vchip{font:700 11px var(--mono);background:rgba(255,255,255,.8);border:1px solid var(--line);padding:4px 10px;border-radius:999px;color:var(--body-c)}
+.enrolled{display:none;margin-top:16px;padding:16px 18px;border-radius:16px;background:var(--surface2);border:1.5px solid var(--line)}
+.enrolled.show{display:block}
+.enrolled-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.enrolled-top .tag{background:var(--blue-t);color:var(--blue)}
+.enrolled-meta{font:500 11.5px var(--mono);color:var(--muted)}
+.enrolled-del{margin-left:auto;font:700 12px var(--bf);color:var(--red);padding:6px 10px;border-radius:9px}
+.enrolled-del:hover{background:var(--red-t)}
+.enrolled-bars{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:12px}
+.enrolled-bars i{flex:1;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,var(--violet),var(--blue));min-height:4px}
+.enrolled-nums{font:500 10.5px var(--mono);color:var(--muted);margin-top:8px;word-break:break-all}
+.console{position:sticky;top:calc(var(--nav-h) + 16px);padding:20px;max-height:calc(100vh - var(--nav-h) - 32px);overflow-y:auto;scrollbar-width:thin}
+.console::-webkit-scrollbar{width:8px}
+.console-head{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.console-head i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 1.6s infinite}
+.console-head b{font:700 12px var(--mono);letter-spacing:.2em;color:var(--ink)}
+.ctl{padding:13px 0;border-top:1.5px dashed var(--line)}
+.ctl:first-of-type{border-top:none}
+.ctl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.ctl-row label{font:700 13px var(--bf);color:var(--ink)}
+.ctl-val{font:700 12px var(--mono);color:var(--blue);background:var(--blue-t);padding:3px 9px;border-radius:8px;min-width:46px;text-align:center}
+.ctl small{display:block;font-size:11.5px;color:var(--muted);margin-top:7px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:7px;border-radius:6px;background:linear-gradient(90deg,var(--blue) var(--p,50%),#E3E8F8 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#fff;border:3.5px solid var(--blue);box-shadow:0 3px 9px rgba(36,87,245,.35);cursor:grab;transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#fff;border:3.5px solid var(--blue);cursor:grab}
+input[type=range]::-moz-range-track{height:7px;border-radius:6px;background:#E3E8F8}
+input[type=range]::-moz-range-progress{height:7px;border-radius:6px;background:var(--blue)}
+select{width:100%;font:600 13.5px var(--bf);color:var(--ink);padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);cursor:pointer}
+select:hover{border-color:var(--blue2)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toggle{width:48px;height:27px;border-radius:999px;background:#D6DCEF;position:relative;transition:.25s;flex:none}
+.toggle::after{content:"";position:absolute;top:3.5px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(10,18,48,.25);transition:transform .25s cubic-bezier(.2,.7,.2,1.4)}
+.toggle[aria-checked=true]{background:linear-gradient(90deg,var(--green),#0BC97F)}
+.toggle[aria-checked=true]::after{transform:translateX(20px)}
+.console-btns{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding-top:15px;border-top:1.5px dashed var(--line)}
+.console-btns .btn{font-size:12.5px;padding:10px 8px}
+.console-foot{font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;position:relative;margin-top:10px}
+.steps::before{content:"";position:absolute;top:27px;left:4%;right:4%;height:4px;border-radius:4px;background:#E2E7F8}
+.steps::after{content:"";position:absolute;top:27px;left:4%;height:4px;border-radius:4px;width:calc(92% * var(--sp,0));background:linear-gradient(90deg,var(--blue),var(--cyan),var(--violet));transition:width .2s linear}
+.step{position:relative;z-index:1;text-align:center;padding:0 6px}
+.step-n{width:56px;height:56px;margin:0 auto 16px;border-radius:18px;display:grid;place-items:center;font:700 19px var(--mono);color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:0 10px 24px rgba(36,87,245,.3);border:4px solid var(--bg)}
+.step h3{font:800 14.5px var(--bf);margin-bottom:7px}
+.step p{font-size:12.5px;color:var(--muted);margin:0 auto}
+.step-time{margin-top:34px;text-align:center}
+.step-time span{display:inline-flex;align-items:center;gap:9px;background:var(--cyan-t);color:#00708A;border:1.5px solid #B5E7F2;font-weight:700;font-size:14px;padding:10px 20px;border-radius:999px}
+.modes-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.mode-card{padding:26px;position:relative;overflow:hidden;transition:.25s}
+.mode-card:hover{transform:translateY(-4px);border-color:var(--acc)}
+.mode-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--acc),var(--cyan))}
+.mode-card h3{font-size:18px;margin-bottom:6px}
+.mode-quote{font:700 13px var(--mono);color:var(--acc);background:var(--accT);display:inline-block;padding:6px 13px;border-radius:10px;margin:8px 0 12px}
+.mode-card p{font-size:14px}
+.mode-where{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:12px}
+.mode-demo{display:flex;align-items:center;gap:14px;margin-top:16px}
+.mini-eq{display:flex;align-items:center;gap:3px;height:26px}
+.mini-eq i{width:4px;border-radius:3px;background:var(--acc,var(--magenta));height:6px;transition:height .2s}
+.playing .mini-eq i{animation:eq .5s ease-in-out infinite alternate}
+.playing .mini-eq i:nth-child(2n){animation-delay:-.2s}
+.playing .mini-eq i:nth-child(3n){animation-delay:-.35s}
+.vs-note{margin-top:20px;padding:18px 24px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);font-size:14px}
+.vs-note .q1{color:var(--blue);font-weight:800}.vs-note .q2{color:var(--violet);font-weight:800}
+.apps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.app-card{padding:24px;transition:.25s;position:relative;overflow:hidden}
+.app-card:hover{transform:translateY(-6px);border-color:var(--acc);box-shadow:0 26px 54px rgba(10,18,48,.13)}
+.app-card::after{content:"";position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;background:var(--accT);opacity:0;transition:.3s}
+.app-card:hover::after{opacity:.8}
+.app-ico{width:56px;height:56px;border-radius:17px;display:grid;place-items:center;background:var(--accT);color:var(--acc);margin-bottom:15px;position:relative;z-index:1;transition:.3s}
+.app-card:hover .app-ico{transform:rotate(-7deg) scale(1.08)}
+.app-card h3{font:800 16px var(--bf);margin-bottom:7px;position:relative;z-index:1}
+.app-card p{font-size:13.5px;color:var(--muted);position:relative;z-index:1}
+.case{margin-top:22px;border-radius:22px;padding:30px 34px;background:linear-gradient(115deg,var(--blue) 0%,var(--violet) 70%,var(--magenta) 115%);color:#fff;display:flex;align-items:center;gap:34px;flex-wrap:wrap;box-shadow:0 24px 60px rgba(122,59,255,.35);position:relative;overflow:hidden}
+.case::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+.case-num{font:700 clamp(2rem,4.6vw,3.2rem)/1 var(--mono);position:relative}
+.case-num small{display:block;font:700 12px var(--mono);letter-spacing:.16em;opacity:.85;margin-top:8px}
+.case p{flex:1;min-width:260px;font-size:15px;opacity:.95;position:relative}
+.case .tag{background:rgba(255,255,255,.18);color:#fff;position:relative}
+.scale-grid{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:22px;align-items:start}
+.wside h3{font:800 15px var(--bf);display:flex;align-items:center;gap:9px;margin-bottom:13px}
+.wside h3 .cnt{font:700 12px var(--mono);padding:3px 10px;border-radius:999px}
+.wside.pros h3{color:var(--green)}.wside.pros .cnt{background:var(--green-t);color:var(--green)}
+.wside.cons h3{color:var(--red)}.wside.cons .cnt{background:var(--red-t);color:var(--red)}
+.wchip{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:11px 13px;border-radius:13px;border:1.5px solid var(--line);background:var(--surface);margin-bottom:9px;transition:.2s;opacity:.45}
+.wchip .wd{flex:none;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;font:700 11px var(--mono);margin-top:1px}
+.wchip b{display:block;font-size:13.5px;color:var(--ink)}
+.wchip small{font-size:11.5px;color:var(--muted);line-height:1.4;display:block}
+.wside.pros .wd{background:var(--green-t);color:var(--green)}
+.wside.cons .wd{background:var(--red-t);color:var(--red)}
+.wchip.on{opacity:1}
+.wside.pros .wchip.on{border-color:#A9E5C9;background:linear-gradient(180deg,#fff,#F2FBF6)}
+.wside.cons .wchip.on{border-color:#F3B9BC;background:linear-gradient(180deg,#fff,#FEF4F4)}
+.wchip:hover{transform:translateX(3px)}
+.scale-mid{text-align:center}
+.scale-svg{width:100%;max-width:430px;margin:0 auto}
+#beamG,#panLG,#panRG{transition:transform .6s cubic-bezier(.3,1.3,.4,1)}
+.scale-verdict{margin-top:8px;font:600 14px var(--bf);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:13px 17px;min-height:66px;display:flex;align-items:center;justify-content:center;text-align:center}
+.scale-hint{font-size:12px;color:var(--muted);margin-top:10px}
+.shield-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.shield-card{padding:22px;border-top:4px solid var(--acc);transition:.25s}
+.shield-card:hover{transform:translateY(-5px)}
+.shield-card .app-ico{width:48px;height:48px;border-radius:14px;margin-bottom:12px}
+.shield-card h3{font:800 14.5px var(--bf);margin-bottom:6px}
+.shield-card p{font-size:12.5px;color:var(--muted)}
+.df-game{padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;background:linear-gradient(135deg,#fff,var(--magenta-t))}
+.df-game h3{font-size:19px;margin-bottom:8px}
+.df-game .lead{font-size:14px}
+.df-round{font:700 12px var(--mono);color:var(--magenta);background:#fff;border:1.5px solid #F3B5DC;padding:5px 12px;border-radius:999px;display:inline-block;margin-bottom:12px}
+.df-play{display:flex;gap:12px;margin:16px 0}
+.df-play-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:16px;background:var(--surface);border:2px solid var(--line);font:800 15px var(--bf);color:var(--ink);transition:.2s}
+.df-play-btn:hover{border-color:var(--magenta);transform:translateY(-2px)}
+.df-play-btn.playing{border-color:var(--magenta);background:var(--magenta-t)}
+.df-guess{display:flex;gap:12px}
+.df-guess .btn{flex:1}
+.df-result{margin-top:14px;font:600 14px var(--bf);min-height:44px}
+.df-result.good{color:var(--green)}.df-result.bad{color:var(--red)}
+.df-score{display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap}
+.df-score b{font:700 24px var(--mono);color:var(--ink)}
+.df-score span{font-size:12px;color:var(--muted)}
+.df-art{display:grid;place-items:center;min-height:230px}
+.df-art svg{width:min(260px,80%);filter:drop-shadow(0 18px 34px rgba(233,60,172,.25))}
+.facts-row{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 18px;scrollbar-width:thin}
+.fact-card{flex:0 0 320px;scroll-snap-align:start;padding:26px;transition:.25s}
+.fact-card:hover{transform:translateY(-5px);border-color:var(--acc)}
+.fact-year{font:800 2.1rem/1 var(--disp);color:var(--acc);margin:12px 0 14px}
+.fact-card p{font-size:13.5px}
+.fact-card .tag{background:var(--accT);color:var(--acc)}
+.fact-nav{display:flex;gap:9px;justify-content:flex-end}
+.safety-card{padding:28px}
+.check-item{display:flex;align-items:flex-start;gap:14px;padding:15px 12px;border-radius:14px;cursor:pointer;transition:.2s;border-bottom:1.5px dashed var(--line);position:relative}
+.check-item:hover{background:var(--amber-t)}
+.check-item input{position:absolute;opacity:0;pointer-events:none}
+.cbox{flex:none;width:26px;height:26px;border-radius:9px;border:2px solid #E8C983;background:#fff;display:grid;place-items:center;color:#fff;transition:.2s;margin-top:1px}
+.check-item input:checked + .cbox{background:linear-gradient(135deg,var(--amber),#F7B733);border-color:var(--amber)}
+.cbox svg{opacity:0;transform:scale(.4);transition:.2s}
+.check-item input:checked + .cbox svg{opacity:1;transform:scale(1)}
+.check-item b{color:var(--ink);font-size:14.5px;display:block}
+.check-item small{font-size:12.5px;color:var(--muted)}
+.safety-progress{margin-top:20px}
+.safety-progress .row{display:flex;justify-content:space-between;font:700 12.5px var(--bf);color:var(--muted);margin-bottom:8px}
+.safety-progress .row b{color:var(--amber);font-family:var(--mono)}
+.sbar{height:10px;border-radius:8px;background:#F3E8CF;overflow:hidden}
+.sbar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--amber),#F7B733);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.quiz-card{padding:32px;max-width:860px;margin:0 auto;position:relative;overflow:hidden}
+.quiz-card::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--violet),var(--magenta))}
+.q-dots{display:flex;gap:8px;margin-bottom:22px}
+.q-dots i{width:26px;height:7px;border-radius:5px;background:#E3E8F8;transition:.3s}
+.q-dots i.done{background:var(--green)}
+.q-dots i.bad{background:var(--red)}
+.q-dots i.cur{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.q-text{font:800 clamp(1.05rem,2.2vw,1.35rem) var(--bf);color:var(--ink);margin-bottom:20px;min-height:2.6em}
+.q-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.q-opt{text-align:left;padding:15px 17px;border-radius:14px;border:2px solid var(--line);background:var(--surface2);font:600 14px var(--bf);color:var(--ink);transition:.18s;display:flex;gap:11px;align-items:center}
+.q-opt .ql{flex:none;width:26px;height:26px;border-radius:9px;background:var(--blue-t);color:var(--blue);display:grid;place-items:center;font:700 12px var(--mono)}
+.q-opt:hover:not([disabled]){border-color:var(--blue2);transform:translateY(-2px);background:#fff}
+.q-opt.right{border-color:var(--green);background:var(--green-t)}
+.q-opt.right .ql{background:var(--green);color:#fff}
+.q-opt.wrong{border-color:var(--red);background:var(--red-t)}
+.q-opt.wrong .ql{background:var(--red);color:#fff}
+.q-opt[disabled]{cursor:default;opacity:.85}
+.q-feed{margin-top:18px;font-size:13.5px;min-height:44px;padding:0 4px}
+.q-feed.good{color:var(--green)}.q-feed.bad{color:var(--red)}
+.q-foot{display:flex;align-items:center;gap:14px;margin-top:10px}
+.q-best{margin-left:auto;font:700 12px var(--mono);color:var(--muted)}
+.q-final{text-align:center;padding:16px 0}
+.q-final .big{font:800 clamp(2rem,5vw,3rem) var(--disp);color:var(--ink)}
+.q-final .big em{font-style:normal;color:var(--blue)}
+.q-final p{margin:10px auto 22px;color:var(--muted)}
+.concl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:34px}
+.concl-item{display:flex;gap:15px;padding:20px 22px;align-items:flex-start}
+.concl-item .step-n{width:42px;height:42px;margin:0;flex:none;font-size:15px;border-radius:13px;border:none}
+.concl-item p{font-size:14.5px}
+.concl-item b{color:var(--ink)}
+.final-cta{text-align:center}
+footer{border-top:1.5px solid var(--line);background:var(--surface);padding:44px 0 34px;margin-top:40px}
+.foot-grid{display:flex;gap:30px;justify-content:space-between;flex-wrap:wrap;align-items:flex-start}
+.sources{font-size:11.5px;color:var(--muted);max-width:640px;line-height:1.7}
+.sources b{color:var(--body-c)}
+.to-top{display:inline-flex;align-items:center;gap:8px;font:700 13px var(--bf);color:var(--blue)}
+.toasts{position:fixed;left:20px;bottom:20px;z-index:80;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 40px))}
+.toast{display:flex;gap:11px;align-items:flex-start;background:var(--ink);color:#EDF1FF;font:600 13.5px var(--bf);padding:13px 16px;border-radius:14px;box-shadow:0 18px 44px rgba(10,18,48,.35);animation:toastin .35s cubic-bezier(.2,1.2,.4,1);border-left:4px solid var(--blue2)}
+.toast.ok{border-left-color:var(--green)}.toast.warn{border-left-color:var(--amber)}.toast.err{border-left-color:var(--red)}
+.toast.out{animation:toastout .3s forwards}
+@keyframes toastin{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastout{to{transform:translateY(10px);opacity:0}}
+@media (max-width:1080px){
+ .hero-grid{grid-template-columns:1fr;gap:44px}
+ .lab-grid{grid-template-columns:1fr}
+ .console{position:static;max-height:none}
+ .bio-grid,.shield-grid,.apps-grid{grid-template-columns:repeat(2,1fr)}
+ .scale-grid{grid-template-columns:1fr 1fr}
+ .scale-mid{grid-column:1/-1;order:-1}
+ .df-game{grid-template-columns:1fr}
+ .df-art{min-height:150px}
+}
+@media (max-width:760px){
+ .nav-links,.nav-cta{display:none}
+ .menu-btn{display:grid}
+ .sec{padding:66px 0}
+ .steps{grid-template-columns:1fr;gap:22px}
+ .steps::before{left:27px;right:auto;top:4%;bottom:4%;width:4px;height:auto}
+ .steps::after{left:27px;top:4%;height:calc(92% * var(--sp,0));width:4px;transition:height .2s linear}
+ .step{display:grid;grid-template-columns:56px 1fr;text-align:left;gap:16px;align-items:start}
+ .step-n{margin:0}
+ .modes-grid,.concl-grid,.q-opts{grid-template-columns:1fr}
+ .hero-stats{gap:22px}
+ .float-chip{display:none}
+ .case{padding:24px}
+ .lab-actions{flex-direction:column}
+ .big-btn{min-width:0}
+}
+@media (max-width:520px){
+ .bio-grid,.apps-grid,.shield-grid,.scale-grid{grid-template-columns:1fr}
+ .hero h1{font-size:2.15rem}
+ .inst-screen canvas{height:220px}
+ .lab-screen canvas{height:240px}
+ .df-play,.df-guess{flex-direction:column}
+ .hero-cta .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
+ html{scroll-behavior:auto}
+ .rev{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progressBar"></div>
+<div class="bg" aria-hidden="true"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div></div>
+<div class="grain" aria-hidden="true"></div>
+
+<nav id="navbar">
+ <div class="nav-in">
+  <a class="logo" href="#top" aria-label="На початок">
+   <span class="logo-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+   VOICE<b>PRINT</b>
+  </a>
+  <div class="nav-links" id="navLinks">
+   <a href="#bio">Технологія</a><a href="#lab">Лабораторія</a><a href="#apps">Застосування</a>
+   <a href="#security">Безпека</a><a href="#facts">Факти</a><a href="#quiz">Тест</a>
+  </div>
+  <div class="nav-act">
+   <button class="icon-btn" id="soundBtn" aria-pressed="true" title="Звук увімкнено — натисни, щоб вимкнути" aria-label="Перемкнути звук">
+    <svg id="icoSoundOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    <svg id="icoSoundOff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
+   </button>
+   <a class="btn primary nav-cta" href="#lab">Спробувати</a>
+   <button class="icon-btn menu-btn" id="menuBtn" aria-label="Меню" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+   </button>
+  </div>
+ </div>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+ <a href="#bio">Технологія</a><a href="#lab">Лабораторія</a><a href="#steps">Як це працює</a>
+ <a href="#apps">Застосування</a><a href="#scale">Переваги та недоліки</a><a href="#security">Безпека</a>
+ <a href="#facts">Факти</a><a href="#quiz">Тест</a>
+</div>
+
+<main id="top">
+<!-- HERO -->
+<header class="hero wrap">
+ <div class="hero-grid">
+  <div>
+   <span class="tag" style="background:var(--blue-t);color:var(--blue)">ПРОЄКТ З ІНФОРМАТИКИ • 6 КЛАС</span>
+   <h1>Твій голос —<br><span class="grad">твій пароль.</span></h1>
+   <p class="lead">Біометрична аутентифікація за голосовим зліпком: як комп'ютер упізнає тебе за кілька секунд — і чому цього іноді замало. Запиши власний зліпок у лабораторії нижче.</p>
+   <div class="hero-cta">
+    <a class="btn primary" href="#lab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Записати свій зліпок</a>
+    <a class="btn ghost" href="#steps">Як це працює ↓</a>
+   </div>
+   <div class="hero-stats">
+    <div class="stat"><b><em id="statA">0</em> с</b><span>достатньо ШІ VALL-E, щоб скопіювати голос (2023)</span></div>
+    <div class="stat"><b><em id="statB">0</em> €</b><span>виманили діпфейк-шахраї голосом «директора» (2019)</span></div>
+    <div class="stat"><b><em id="statC">0</em>+</b><span>клієнтів ПриватБанку вже впізнають за голосом</span></div>
+   </div>
+  </div>
+  <div class="instrument card">
+   <div class="float-chip fc1">тембр ≈ <span id="heroTmb">1750</span> Hz</div>
+   <div class="float-chip fc2">⚠ діпфейк: 3 с запису</div>
+   <div class="float-chip fc3">збіг 98% ✓ доступ</div>
+   <div class="inst-top">
+    <span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span>
+    <span class="inst-title">VOICEPRINT • OSCILLOSCOPE</span>
+    <span class="live-pill"><i></i>LIVE</span>
+   </div>
+   <div class="inst-screen"><canvas id="heroCanvas" aria-label="Осцилограма голосу"></canvas></div>
+   <div class="inst-read">
+    <span class="read-chip">висота тону <b><span id="heroHz">196</span> Hz</b></span>
+    <span class="read-chip">режим <b>демо-сигнал</b></span>
+    <span class="read-chip">статус <b style="color:var(--green)">очікування</b></span>
+   </div>
+  </div>
+ </div>
+</header>
+
+<div class="tick" aria-hidden="true"><div class="tick-in" id="tickIn">
+ <span>ГОЛОСОВИЙ ЗЛІПОК <b>•</b></span><span>ВИСОТА ТОНУ <b>•</b></span><span>ТЕМБР <b>•</b></span><span>ФОРМАНТИ <b>•</b></span><span>LIVENESS <b>•</b></span><span>ПЕРЕВІРКА 1:1 <b>•</b></span><span>УПІЗНАВАННЯ 1:N <b>•</b></span><span>ДВА ФАКТОРИ <b>•</b></span><span>АНТИ-ДІПФЕЙК <b>•</b></span>
+</div></div>
+
+<!-- BIO -->
+<section class="sec" id="bio" style="--acc:var(--violet)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">01 • Технологія</div>
+   <h2 class="h2">Що таке біометрична аутентифікація?</h2>
+   <p class="lead"><b style="color:var(--ink)">Аутентифікація</b> — це перевірка: «Чи ти справді той, за кого себе видаєш?» Біометрична — коли перевіряють не пароль, а унікальні риси самої людини.</p>
+  </div>
+  <div class="bio-grid">
+   <div class="bio-card card rev" style="--i:0;--acc:var(--violet);--accT:var(--violet-t)">
+    <div class="bio-ico"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11a3 3 0 0 1 3 3c0 2.2-.4 4.3-1.1 6.2"/><path d="M12 7.5A6.5 6.5 0 0 1 18.5 14c0 1.6-.2 3.2-.5 4.7"/><path d="M12 4a10 10 0 0 1 10 10"/><path d="M12 14c0 2.6-.5 5.1-1.4 7.3"/><path d="M8.7 12.5A3.4 3.4 0 0 1 9.5 11"/><path d="M5.5 14c0-2 .6-3.9 1.7-5.4"/><path d="M4.6 7.6A10 10 0 0 1 8 5"/></svg></div>
+    <h3>Відбиток пальця</h3><p>Візерунок ліній на пальці — унікальний у кожної людини.</p>
+   </div>
+   <div class="bio-card card rev" style="--i:1;--acc:var(--cyan);--accT:var(--cyan-t)">
+    <div class="bio-ico"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg></div>
+    <h3>Обличчя</h3><p>Камера вимірює відстані між рисами обличчя.</p>
+   </div>
+   <div class="bio-card card rev" style="--i:2;--acc:var(--amber);--accT:var(--amber-t)">
+    <div class="bio-ico"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".7" fill="currentColor"/></svg></div>
+    <h3>Райдужка ока</h3><p>Кольорове «коло» ока має неповторний малюнок.</p>
+   </div>
+   <div class="bio-card card hot rev" style="--i:3;--acc:var(--blue);--accT:var(--blue-t)">
+    <span class="bio-hot-tag">НАША ТЕМА ★</span>
+    <div class="bio-ico"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg></div>
+    <h3>Голос</h3><p>Висота, тембр і вимова — цифровий «відбиток» мовлення.</p>
+   </div>
+  </div>
+  <div class="etym rev" style="--i:4"><b>Слово-підказка:</b> «біо» — життя, «метрео» — вимірюю (грецька). Пароль можна забути, підглянути або вкрасти — а голос завжди з тобою.</div>
+ </div>
+</section>
+
+<!-- LAB -->
+<section class="sec lab-sec" id="lab" style="--acc:var(--blue)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">02 • Інтерактивна лабораторія</div>
+   <h2 class="h2">Запиши зліпок. Перевір голос. Спробуй обманути систему.</h2>
+   <p class="lead">Справжній конвеєр біометрії: запис → аналіз ознак → цифрова модель → порівняння → рішення. Працює з мікрофоном або з синтезованими демо-голосами. Крути параметри на пульті — усе змінюється наживо.</p>
+  </div>
+  <div class="lab-grid">
+   <div class="viz-card card rev" style="--i:0">
+    <div class="viz-toolbar">
+     <span class="viz-status" id="vizStatus"><i></i><span id="vizStatusTxt">ОЧІКУВАННЯ</span></span>
+     <div class="seg" id="segViz" role="group" aria-label="Візуалізація" style="margin-left:auto">
+      <button class="on" data-viz="wave">Хвиля</button><button data-viz="spec">Спектр</button><button data-viz="gram">Спектрограма</button>
+     </div>
+    </div>
+    <div class="lab-screen">
+     <canvas id="vizCanvas" aria-label="Візуалізація голосу"></canvas>
+     <div class="lab-hint" id="labHint"><span>Натисни «Записати зліпок» — і побачиш свій голос</span></div>
+     <div class="rec-badge" id="recBadge">
+      <svg viewBox="0 0 30 30"><circle class="rec-bg" cx="15" cy="15" r="13"/><circle class="rec-fg" id="recFg" cx="15" cy="15" r="13"/></svg>
+      <b id="recTime">3.0</b>
+     </div>
+    </div>
+    <div class="readouts">
+     <div class="meter"><small>Висота тону</small><b><span id="meterPitch">—</span> <em>Hz</em></b></div>
+     <div class="meter"><small>Тембр (центр спектра)</small><b><span id="meterCentroid">—</span> <em>Hz</em></b></div>
+     <div class="meter"><small>12 ознак голосу</small><div class="vec-mini" id="vecMini"></div></div>
+    </div>
+    <div class="challenge" id="challengeBox"><small>ВИКЛИК LIVENESS — ПРОМОВ ЦИФРИ:</small><b id="challengeDigits">4 7 2 9</b></div>
+    <div class="lab-actions">
+     <button class="big-btn enroll" id="enrollBtn"><span class="n">1</span><span><small>КРОК 1 • РЕЄСТРАЦІЯ</small><b>Записати зліпок</b></span></button>
+     <button class="big-btn verify" id="verifyBtn"><span class="n">2</span><span><small>КРОК 2 • ПЕРЕВІРКА</small><b>Перевірити голос</b></span></button>
+    </div>
+    <div class="attack-row">
+     <button class="btn danger" id="attackBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>Атака: відтворити «запис»</button>
+     <span class="attack-note">Зімітуй шахрая: система почує відтворений голос. Вмикай/вимикай liveness на пульті й порівняй!</span>
+    </div>
+    <div class="verdict" id="verdictBox">
+     <div class="gauge"><svg viewBox="0 0 104 104"><circle class="gbg" cx="52" cy="52" r="42"/><circle class="gfg" id="gaugeFg" cx="52" cy="52" r="42"/></svg><b id="gaugeVal">0%</b></div>
+     <div class="verdict-txt">
+      <div class="stamp" id="stampTxt">—</div>
+      <div class="verdict-why" id="verdictWhy">—</div>
+      <div class="verdict-chips" id="verdictChips"></div>
+     </div>
+    </div>
+    <div class="enrolled" id="enrolledBox">
+     <div class="enrolled-top">
+      <span class="tag">✓ ЗЛІПОК ЗБЕРЕЖЕНО</span>
+      <span class="enrolled-meta" id="enrolledMeta">—</span>
+      <button class="enrolled-del" id="enrolledDel">✕ Видалити</button>
+     </div>
+     <div class="enrolled-bars" id="enrolledBars"></div>
+     <div class="enrolled-nums" id="enrolledNums">—</div>
+    </div>
+   </div>
+   <aside class="console card rev" style="--i:1" aria-label="Пульт керування">
+    <div class="console-head"><i></i><b>ПУЛЬТ КЕРУВАННЯ</b></div>
+    <div class="ctl">
+     <div class="ctl-row"><label>Джерело звуку</label></div>
+     <div class="seg" id="srcSeg" style="width:100%;display:flex">
+      <button class="on" data-src="demo" style="flex:1">🎛 Демо-голос</button><button data-src="mic" style="flex:1">🎤 Мікрофон</button>
+     </div>
+     <small>Мікрофон питає дозвіл; якщо його немає — laboratorio повернеться в демо.</small>
+    </div>
+    <div class="ctl">
+     <div class="ctl-row"><label for="speakerSel">Демо-голос</label></div>
+     <select id="speakerSel">
+      <option value="alfa">Альфа — низький (≈118 Hz)</option>
+      <option value="beta" selected>Бета — середній (≈196 Hz)</option>
+      <option value="gama">Гама — високий (≈262 Hz)</option>
+      <option value="custom">🎲 Випадковий голос</option>
+     </select>
+     <small>Запиши зліпок одним голосом, а перевір іншим — і побачиш відмову.</small>
+    </div>
+    <div class="ctl">
+     <div class="ctl-row"><label for="thrRange">Поріг схожості</label><span class="ctl-val" id="thrVal">82%</span></div>
+     <input type="range" id="thrRange" min="50" max="99" value="82">
+     <small>Вищий поріг — суворіша система: менше обману, але більше відмов «своїм».</small>
+    </div>
+    <div class="ctl">
+     <div class="ctl-row"><label for="noiseRange">Шум довкілля</label><span class="ctl-val" id="noiseVal">12%</span></div>
+     <input type="range" id="noiseRange" min="0" max="100" value="12">
+    </div>
+    <div class="ctl">
+     <div class="ctl-row"><label for="coldRange">«Застуда» (зміна голосу)</label><span class="ctl-val" id="coldVal">0%</span></div>
+     <input type="range" id="coldRange" min="0" max="100" value="0">
+    </div>
+    <div class="ctl">
+     <div class="ctl-row"><label for="tempoRange">Темп мовлення</label><span class="ctl-val" id="tempoVal">1.0×</span></div>
+     <input type="range" id="tempoRange" min="60" max="160" value="100">
+    </div>
+    <div class="ctl">
+     <div class="toggle-row"><label style="font:700 13px var(--bf);color:var(--ink)">Перевірка «живого» голосу<br><small style="font-weight:400;color:var(--muted)">liveness: випадкові цифри проти запису</small></label>
+      <button class="toggle" id="liveToggle" role="switch" aria-checked="true" aria-label="Перевірка живого голосу"></button>
+     </div>
+    </div>
+    <div class="console-btns">
+     <button class="btn soft" id="randBtn">🎲 Випадковий голос</button>
+     <button class="btn ghost" id="resetBtn">↺ Скинути</button>
+     <button class="btn ghost" id="exportJsonBtn">⬇ Експорт JSON</button>
+     <button class="btn ghost" id="exportPngBtn">⬇ Знімок PNG</button>
+    </div>
+    <p class="console-foot">Демо-голоси синтезуються формулами (як «робот, що говорить голосні»), а аналіз — справжній: висота тону шукається автокореляцією, тембр — центром спектра. У реальних банків моделі складніші, але ідея та сама.</p>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<!-- STEPS -->
+<section class="sec" id="steps" style="--acc:var(--cyan)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">03 • Конвеєр</div>
+   <h2 class="h2">Як це працює — 5 кроків</h2>
+  </div>
+  <div class="steps" id="stepsRow">
+   <div class="step rev" style="--i:0"><div class="step-n">1</div><div><h3>Запис зразка</h3><p>Кілька разів промовляєш фразу в мікрофон.</p></div></div>
+   <div class="step rev" style="--i:1"><div class="step-n">2</div><div><h3>Аналіз ознак</h3><p>Програма вимірює висоту, тембр, ритм і вимову.</p></div></div>
+   <div class="step rev" style="--i:2"><div class="step-n">3</div><div><h3>Цифровий зліпок</h3><p>Ознаки стають математичною моделлю — числами.</p></div></div>
+   <div class="step rev" style="--i:3"><div class="step-n">4</div><div><h3>Порівняння</h3><p>Новий запис порівнюють зі збереженою моделлю.</p></div></div>
+   <div class="step rev" style="--i:4"><div class="step-n">5</div><div><h3>Рішення</h3><p>Збіг вищий за поріг — «свій»! Інакше — відмова.</p></div></div>
+  </div>
+  <div class="step-time rev"><span>⏱ Уся перевірка триває лише кілька секунд</span></div>
+ </div>
+</section>
+
+<!-- MODES -->
+<section class="sec" id="modes" style="--acc:var(--violet)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">04 • Режими</div><h2 class="h2">Два способи перевірки голосом</h2></div>
+  <div class="modes-grid">
+   <div class="mode-card card rev" id="modeCardA" style="--i:0;--acc:var(--blue);--accT:var(--blue-t)">
+    <h3>За кодовою фразою</h3>
+    <span class="mode-quote">«Мій голос — мій пароль»</span>
+    <p>Щоразу промовляєш ту саму фразу. Системі легше порівнювати однакові слова — перевірка точніша.</p>
+    <div class="mode-where">Де: застосунки, розблокування, прохідні</div>
+    <div class="mode-demo"><button class="btn soft" id="modePhraseBtn">▶ Послухати приклад</button>
+     <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+   </div>
+   <div class="mode-card card rev" id="modeCardB" style="--i:1;--acc:var(--cyan);--accT:var(--cyan-t)">
+    <h3>За вільною розмовою</h3>
+    <span class="mode-quote">«Просто говори як завжди»</span>
+    <p>Система впізнає тебе у звичайній розмові будь-якими словами — навіть непомітно для тебе.</p>
+    <div class="mode-where">Де: банки та колцентри</div>
+    <div class="mode-demo"><button class="btn soft" id="modeFreeBtn" style="background:var(--cyan-t);color:#00708A">▶ Послухати приклад</button>
+     <span class="mini-eq" aria-hidden="true" style="--acc:var(--cyan)"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+   </div>
+  </div>
+  <div class="vs-note rev"><b>Два питання системи:</b> <span class="q1">«Це саме ця людина?»</span> — перевірка (1 до 1). <span class="q2">«Хто з відомих людей говорить?»</span> — упізнавання (1 до багатьох).</div>
+ </div>
+</section>
+
+<!-- APPS -->
+<section class="sec" id="apps" style="--acc:var(--amber)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">05 • Застосування</div><h2 class="h2">Де використовують голосові зліпки?</h2></div>
+  <div class="apps-grid">
+   <div class="app-card card rev" style="--i:0;--acc:var(--blue);--accT:var(--blue-t)"><div class="app-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-6 9 6H3z"/><path d="M5 9v8M9.5 9v8M14.5 9v8M19 9v8M3 17h18M3 20h18"/></svg></div><h3>Банки</h3><p>Упізнають клієнта на гарячій лінії — без «секретного слова» та довгих запитань.</p></div>
+   <div class="app-card card rev" style="--i:1;--acc:var(--cyan);--accT:var(--cyan-t)"><div class="app-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3"/><circle cx="12" cy="18" r=".9" fill="currentColor"/></svg></div><h3>Смартфони й застосунки</h3><p>Вхід і підтвердження дій голосом замість пароля.</p></div>
+   <div class="app-card card rev" style="--i:2;--acc:var(--violet);--accT:var(--violet-t)"><div class="app-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="7" y="4" width="10" height="17" rx="4"/><path d="M7 8.5h10"/><path d="M19.5 9a5 5 0 0 1 0 6M21.8 7a8.5 8.5 0 0 1 0 10"/></svg></div><h3>Розумні колонки</h3><p>Колонка дізнається, хто з родини говорить, і вмикає «свої» плейлисти.</p></div>
+   <div class="app-card card rev" style="--i:3;--acc:var(--amber);--accT:var(--amber-t)"><div class="app-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/></svg></div><h3>Охорона та доступ</h3><p>Голосовий «ключ» до приміщень, сейфів та автомобілів.</p></div>
+   <div class="app-card card rev" style="--i:4;--acc:var(--green);--accT:var(--green-t)"><div class="app-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></div><h3>Криміналістика</h3><p>Експерти порівнюють голос на записах із голосом підозрюваного.</p></div>
+   <div class="app-card card rev" style="--i:5;--acc:var(--magenta);--accT:var(--magenta-t)"><div class="app-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5L2 9z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v5"/></svg></div><h3>Навчання онлайн</h3><p>Підтвердження особи на дистанційних іспитах: чи справді це ти.</p></div>
+  </div>
+  <div class="case rev">
+   <div class="case-num">1 000 000+<small>КЛІЄНТІВ • ПРИВАТБАНК</small></div>
+   <p>Український кейс: ПриватБанк упізнає клієнтів за голосом на лінії <b>3700</b>. Понад мільйон людей підключили голосову біометрію — система впізнає людину за кілька секунд розмови.</p>
+   <span class="tag">ЗАПУСК • 2022</span>
+  </div>
+ </div>
+</section>
+
+<!-- SCALE -->
+<section class="sec" id="scale" style="--acc:var(--green)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">06 • Терези рішень</div>
+   <h2 class="h2">Переваги проти недоліків — зваж сам!</h2>
+   <p class="lead">Клікай картки, щоб додати або прибрати їх із терезів (число — «вага» аргументу). Що переважить?</p>
+  </div>
+  <div class="scale-grid">
+   <div class="wside pros rev" style="--i:0"><h3>✓ Переваги <span class="cnt" id="prosCnt">0</span></h3><div id="prosList"></div></div>
+   <div class="scale-mid rev" style="--i:1">
+    <svg class="scale-svg" viewBox="0 0 430 250" aria-hidden="true">
+     <defs>
+      <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0FA968"/><stop offset=".5" stop-color="#2457F5"/><stop offset="1" stop-color="#E5484D"/></linearGradient>
+     </defs>
+     <path d="M215 118 L192 236 L238 236 Z" fill="#E4EBFF" stroke="#C7D4F8" stroke-width="2"/>
+     <rect x="150" y="236" width="130" height="10" rx="5" fill="#C7D4F8"/>
+     <g id="beamG">
+      <rect x="45" y="92" width="340" height="9" rx="4.5" fill="url(#beamGrad)"/>
+      <g id="panLG">
+       <line x1="75" y1="97" x2="75" y2="150" stroke="#0FA968" stroke-width="2.5"/>
+       <path d="M40 150 Q75 184 110 150 Z" fill="#DFF7EC" stroke="#0FA968" stroke-width="2.5"/>
+       <text x="75" y="170" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#0B7A4C">+</text>
+      </g>
+      <g id="panRG">
+       <line x1="355" y1="97" x2="355" y2="150" stroke="#E5484D" stroke-width="2.5"/>
+       <path d="M320 150 Q355 184 390 150 Z" fill="#FDE7E8" stroke="#E5484D" stroke-width="2.5"/>
+       <text x="355" y="170" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#C22F35">−</text>
+      </g>
+     </g>
+     <circle cx="215" cy="96" r="9" fill="#fff" stroke="#2457F5" stroke-width="3.5"/>
+    </svg>
+    <div class="scale-verdict" id="scaleVerdict">—</div>
+    <div class="scale-hint">Терези реагують миттєво · <button id="scaleReset" style="color:var(--blue);font-weight:700">скинути ваги</button></div>
+   </div>
+   <div class="wside cons rev" style="--i:2"><h3>✕ Недоліки та ризики <span class="cnt" id="consCnt">0</span></h3><div id="consList"></div></div>
+ </div>
+</section>
+
+<!-- SECURITY -->
+<section class="sec" id="security" style="--acc:var(--magenta)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">07 • Безпека</div>
+   <h2 class="h2">Як захищаються від підробок?</h2>
+   <p class="lead">Головна загроза — діпфейки: ШІ копіює голос із 3 секунд запису. Ось чотири щити сучасних систем.</p>
+  </div>
+  <div class="shield-grid">
+   <div class="shield-card card rev" style="--i:0;--acc:var(--blue);--accT:var(--blue-t)"><div class="app-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><circle cx="9" cy="12" r=".8" fill="currentColor"/><circle cx="13" cy="12" r=".8" fill="currentColor"/><circle cx="17" cy="12" r=".8" fill="currentColor"/></svg></div><h3>«Живий» голос</h3><p>Система просить назвати випадкові цифри з екрана — запис цього не вміє.</p></div>
+   <div class="shield-card card rev" style="--i:1;--acc:var(--cyan);--accT:var(--cyan-t)"><div class="app-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M22 12h-1"/></svg></div><h3>Сліди запису</h3><p>Алгоритми чують відлуння та «шуми» динаміка — це відтворення.</p></div>
+   <div class="shield-card card rev" style="--i:2;--acc:var(--violet);--accT:var(--violet-t)"><div class="app-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5a1.5 1.5 0 1 0-.01 0"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M2.5 12v4M21.5 12v4"/></svg></div><h3>Захист від діпфейків</h3><p>Нові методи шукають ознаки голосу, згенерованого ШІ.</p></div>
+   <div class="shield-card card rev" style="--i:3;--acc:var(--green);--accT:var(--green-t)"><div class="app-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5.5v6c0 5 3.4 8.6 8 10.5 4.6-1.9 8-5.5 8-10.5v-6L12 2z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div><h3>Два фактори</h3><p>Голос + ПІН-код або SMS: підроблений голос сам по собі не допоможе.</p></div>
+  </div>
+  <div class="df-game card rev">
+   <div>
+    <span class="df-round" id="dfRound">РАУНД 1</span>
+    <h3>🕵️ Гра: спіймай діпфейк на слух</h3>
+    <p class="lead">Один голос «живий», другий згенерований роботом (металевий призвук і «сходинки» тону). Послухай обидва й вгадай підробку.</p>
+    <div class="df-play">
+     <button class="df-play-btn" id="dfPlayA"><span class="mini-eq" style="--acc:var(--magenta)"><i></i><i></i><i></i><i></i></span> Голос А</button>
+     <button class="df-play-btn" id="dfPlayB"><span class="mini-eq" style="--acc:var(--magenta)"><i></i><i></i><i></i><i></i></span> Голос Б</button>
+    </div>
+    <div class="df-guess">
+     <button class="btn danger" id="dfGuessA">А — підробка</button>
+     <button class="btn danger" id="dfGuessB">Б — підробка</button>
+     <button class="btn soft" id="dfNext" disabled>Наступний раунд →</button>
+    </div>
+    <div class="df-result" id="dfResult">Послухай обидва голоси, зроби припущення.</div>
+    <div class="df-score"><b id="dfStreak">0</b><span>серія вгадувань поспіль</span></div>
+   </div>
+   <div class="df-art" aria-hidden="true">
+    <svg viewBox="0 0 240 220">
+     <defs><linearGradient id="dfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7A3BFF"/><stop offset="1" stop-color="#E93CAC"/></linearGradient></defs>
+     <circle cx="120" cy="110" r="92" fill="#FDE7F4"/>
+     <line x1="120" y1="42" x2="120" y2="62" stroke="url(#dfg)" stroke-width="6" stroke-linecap="round"/>
+     <circle cx="120" cy="38" r="7" fill="#E93CAC"/>
+     <rect x="62" y="62" width="116" height="92" rx="26" fill="url(#dfg)"/>
+     <circle cx="96" cy="102" r="11" fill="#fff"/><circle cx="144" cy="102" r="11" fill="#fff"/>
+     <circle cx="96" cy="102" r="4.5" fill="#0A1230"/><circle cx="144" cy="102" r="4.5" fill="#0A1230"/>
+     <rect x="98" y="128" width="44" height="7" rx="3.5" fill="#fff" opacity=".9"/>
+     <rect x="46" y="88" width="12" height="38" rx="6" fill="#7A3BFF"/><rect x="182" y="88" width="12" height="38" rx="6" fill="#E93CAC"/>
+     <path d="M30 178c14-10 26-10 40 0s26 10 40 0 26-10 40 0 26 10 40 0" stroke="#E93CAC" stroke-width="5" fill="none" stroke-linecap="round" opacity=".65"/>
+     <path d="M42 196c12-8 22-8 34 0s22 8 34 0 22-8 34 0 22 8 34 0" stroke="#7A3BFF" stroke-width="4" fill="none" stroke-linecap="round" opacity=".45"/>
+    </svg>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- FACTS -->
+<section class="sec" id="facts" style="--acc:var(--violet)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">08 • Машина часу</div><h2 class="h2">Цікаві факти — гортай стрічку</h2></div>
+  <div class="facts-row rev" id="factsRow" tabindex="0" aria-label="Стрічка фактів, гортається">
+   <div class="fact-card card" style="--acc:var(--blue);--accT:var(--blue-t)"><span class="tag">ПОЧАТОК</span><div class="fact-year">1941</div><p>У Bell Labs створили звуковий спектрограф — прилад, що «малював» голос смугастими картинками. Його використовували ще під час Другої світової.</p></div>
+   <div class="fact-card card" style="--acc:var(--cyan);--accT:var(--cyan-t)"><span class="tag">НАЗВА</span><div class="fact-year">1960-ті</div><p>Спектрограми голосу назвали <b>voiceprint</b> — «голосовий відбиток». Так з'явилася ідея впізнавати людей за голосом.</p></div>
+   <div class="fact-card card" style="--acc:var(--red);--accT:var(--red-t)"><span class="tag">ШАХРАЇ</span><div class="fact-year">2019</div><p>Злочинці підробили голос директора німецької компанії й телефоном виманили в керівника британської фірми <b>220 000 євро</b>. Перший гучний діпфейк-пограбування.</p></div>
+   <div class="fact-card card" style="--acc:var(--green);--accT:var(--green-t)"><span class="tag">УКРАЇНА</span><div class="fact-year">2022</div><p>ПриватБанк запустив голосову біометрію на лінії 3700 — і вже за кілька місяців нею користувалися <b>понад мільйон клієнтів</b>.</p></div>
+   <div class="fact-card card" style="--acc:var(--magenta);--accT:var(--magenta-t)"><span class="tag">ШІ</span><div class="fact-year">2023</div><p>Модель <b>VALL-E</b> від Microsoft навчилася копіювати будь-чий голос усього з <b>3 секунд</b> запису. Тому liveness тепер обов'язковий.</p></div>
+  </div>
+  <div class="fact-nav"><button class="icon-btn" id="factPrev" aria-label="Назад">←</button><button class="icon-btn" id="factNext" aria-label="Вперед">→</button></div>
+ </div>
+</section>
+
+<!-- SAFETY -->
+<section class="sec" id="safety" style="--acc:var(--amber)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">09 • Твої правила</div><h2 class="h2">Чек-лист безпеки — відміть, що вже робиш</h2></div>
+  <div class="safety-card card rev" id="checkList">
+   <label class="check-item"><input type="checkbox" data-key="r1"><span class="cbox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span><b>Додавай другий захист.</b><small>Не покладайся лише на голос — використовуй також пароль або ПІН-код.</small></span></label>
+   <label class="check-item"><input type="checkbox" data-key="r2"><span class="cbox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span><b>Коди — таємниця.</b><small>Нікому не називай коди з SMS, навіть «працівнику банку».</small></span></label>
+   <label class="check-item"><input type="checkbox" data-key="r3"><span class="cbox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span><b>Сумнівний дзвінок? Перевір!</b><small>Якщо знайомий «дивним» голосом просить гроші — передзвони йому сам.</small></span></label>
+   <label class="check-item" style="border-bottom:none"><input type="checkbox" data-key="r4"><span class="cbox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span><b>Голос — особисті дані.</b><small>Дозволяй записувати свій голос лише перевіреним сервісам.</small></span></label>
+   <div class="safety-progress">
+    <div class="row"><span>Твоя готовність</span><b id="safetyCount">0 / 4</b></div>
+    <div class="sbar"><i id="safetyBar"></i></div>
+    <div style="margin-top:12px;text-align:right"><button id="safetyReset" style="font:700 12px var(--bf);color:var(--muted)">скинути чек-лист</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- QUIZ -->
+<section class="sec" id="quiz" style="--acc:var(--blue)">
+ <div class="wrap">
+  <div class="sec-head rev" style="text-align:center;max-width:none"><div class="kicker" style="justify-content:center">10 • Перевір себе</div><h2 class="h2">Міні-тест: 5 запитань</h2></div>
+  <div class="quiz-card card rev">
+   <div id="qPanel">
+    <div class="q-dots" id="qDots"></div>
+    <div class="q-text" id="qText">—</div>
+    <div class="q-opts" id="qOpts"></div>
+    <div class="q-feed" id="qFeed"></div>
+    <div class="q-foot"><button class="btn primary" id="qNext" disabled>Далі →</button><span class="q-best" id="qBest">рекорд: —</span></div>
+   </div>
+   <div class="q-final" id="qFinal" style="display:none">
+    <div class="big"><em id="qFinalScore">0</em> / 5</div>
+    <p id="qFinalMsg">—</p>
+    <button class="btn primary" id="qAgain">↺ Пройти ще раз</button>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- CONCLUSIONS -->
+<section class="sec" id="concl" style="--acc:var(--cyan)">
+ <div class="wrap">
+  <div class="sec-head rev"><div class="kicker">11 • Висновки</div><h2 class="h2">Що варто запам'ятати</h2></div>
+  <div class="concl-grid">
+   <div class="concl-item card rev" style="--i:0"><div class="step-n">1</div><p><b>Голосовий зліпок — це числа, а не запис.</b> Унікальна цифрова модель голосу, «відбиток пальця» для мовлення.</p></div>
+   <div class="concl-item card rev" style="--i:1"><div class="step-n">2</div><p><b>Швидко і зручно.</b> Банки, смартфони, розумні колонки та охорона вже впізнають людей за голосом.</p></div>
+   <div class="concl-item card rev" style="--i:2"><div class="step-n">3</div><p><b>Є слабкі місця.</b> Шум, застуда, відтворення запису та ШІ-діпфейки — усе це ти перевірив у лабораторії.</p></div>
+   <div class="concl-item card rev" style="--i:3"><div class="step-n">4</div><p><b>Найкращий захист — разом.</b> Голос + liveness + ПІН-код. Технології захисту постійно вдосконалюються!</p></div>
+  </div>
+  <div class="final-cta rev"><a class="btn primary" href="#lab" style="font-size:16px;padding:15px 28px">🎤 Повернутися в лабораторію</a></div>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap foot-grid">
+  <div>
+   <span class="logo"><span class="logo-bars"><i></i><i></i><i></i><i></i><i></i></span>VOICE<b>PRINT</b></span>
+   <p style="font-size:12px;color:var(--muted);margin-top:10px">Інтерактивний проєкт з інформатики • 6 клас • <span id="year">2026</span><br>Виконав(ла): ____________________</p>
+  </div>
+  <p class="sources"><b>Джерела:</b> Вікіпедія — «Біометрія», «VALL-E»; Microsoft Research (VALL-E, 2023); Forbes / WSJ — діпфейк-шахрайство на 220 000 € (2019); privatbank.ua — «Голосова біометрія» (2022); підручник «Інформатика. 6 клас». Демо-аналіз на сторінці — спрощена навчальна модель.</p>
+  <a class="to-top" href="#top">Нагору <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></a>
+ </div>
+</footer>
+<div class="toasts" id="toastWrap" aria-live="polite"></div>
+<noscript><div style="position:fixed;inset:auto 0 0 0;background:#E5484D;color:#fff;padding:14px;text-align:center;z-index:99">Увімкни JavaScript — лабораторія працює на ньому.</div></noscript>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var $$=function(q,el){return Array.prototype.slice.call((el||document).querySelectorAll(q))};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var RM=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var LS={get:function(k,d){try{var v=localStorage.getItem("vp_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem("vp_"+k,JSON.stringify(v))}catch(e){}}};
+function toast(msg,type){var w=$("toastWrap");if(!w)return;var t=document.createElement("div");t.className="toast "+(type||"");t.textContent=msg;w.appendChild(t);while(w.children.length>4)w.removeChild(w.firstChild);setTimeout(function(){t.classList.add("out");setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},320)},3600)}
+function mulberry(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ================= AUDIO ================= */
+var AE={ctx:null,master:null,analyser:null,muted:LS.get("muted",false),noiseBuf:null,
+ ensure:function(){if(this.ctx)return true;var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=this.muted?0:0.9;this.master.connect(this.ctx.destination);
+  this.analyser=this.ctx.createAnalyser();this.analyser.fftSize=2048;this.analyser.smoothingTimeConstant=0.55;
+  var len=this.ctx.sampleRate*1.2,b=this.ctx.createBuffer(1,len,this.ctx.sampleRate),d=b.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;this.noiseBuf=b;return true},
+ resume:function(){if(this.ctx&&this.ctx.state==="suspended")this.ctx.resume()},
+ setMuted:function(m){this.muted=m;LS.set("muted",m);if(this.master)this.master.gain.setTargetAtTime(m?0:0.9,this.ctx.currentTime,0.02)},
+ chime:function(kind){if(!this.ensure())return;this.resume();var c=this.ctx,t=c.currentTime,self=this;
+  function note(f,t0,dur,type,vol){var o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;
+   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol||0.22,t0+0.02);g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+   o.connect(g);g.connect(self.master);o.start(t0);o.stop(t0+dur+0.05)}
+  if(kind==="grant"){note(523,t,0.22);note(659,t+0.1,0.22);note(784,t+0.2,0.34)}
+  else if(kind==="deny"){note(170,t,0.3,"sawtooth",0.14);note(120,t+0.14,0.34,"sawtooth",0.12)}
+  else if(kind==="spoof"){note(880,t,0.12,"square",0.1);note(620,t+0.13,0.12,"square",0.1);note(880,t+0.26,0.16,"square",0.1)}
+  else if(kind==="enroll"){note(660,t,0.16);note(880,t+0.12,0.26)}
+  else if(kind==="good"){note(700,t,0.12);note(1050,t+0.09,0.18)}
+  else if(kind==="bad"){note(220,t,0.2,"triangle",0.16)}},
+ synth:function(o){if(!this.ensure())return null;this.resume();var c=this.ctx,t0=c.currentTime+0.05,self=this;
+  var rng=mulberry(o.seed||1);
+  var bus=c.createGain();bus.gain.value=1;bus.connect(this.analyser);bus.connect(this.master);
+  var cold=o.cold||0,base=(o.pitch||190)*(1-0.28*cold);
+  var src=c.createGain();src.gain.value=0;
+  var osc=c.createOscillator();osc.type="sawtooth";osc.frequency.setValueAtTime(base,t0);
+  var vib=c.createOscillator();vib.frequency.value=5.1;var vg=c.createGain();vg.gain.value=(o.vibrato||5)*0.9;
+  vib.connect(vg);vg.connect(osc.frequency);
+  var rough=null;if(cold>0.25){rough=c.createOscillator();rough.type="sawtooth";rough.frequency.value=base*1.02;var rg=c.createGain();rg.gain.value=0.35;rough.connect(rg);rg.connect(src)}
+  var vowel=[[1,1,1],[0.82,1.28,1.08],[1.18,0.78,0.95],[0.9,1.1,1.2]];
+  var filters=[],fgains=[1,0.62,0.38];
+  for(var f=0;f<3;f++){var bp=c.createBiquadFilter();bp.type="bandpass";bp.Q.value=8.5;
+   bp.frequency.setValueAtTime((o.formants||[600,1700,2600])[f]*(1-0.1*cold),t0);
+   var fg=c.createGain();fg.gain.value=fgains[f];osc.connect(bp);bp.connect(fg);fg.connect(src);filters.push(bp)}
+  var nSyl=Math.max(3,Math.round(4*(o.tempo||1))),sylDur=(o.dur||2.6)/nSyl,tt=t0;
+  for(var s=0;s<nSyl;s++){var pv=base*(0.9+rng()*0.2);if(o.artifact)pv=Math.round(pv/14)*14;
+   osc.frequency.linearRampToValueAtTime(pv,tt+sylDur*0.5);
+   var vw=vowel[Math.floor(rng()*vowel.length)];
+   for(var f2=0;f2<3;f2++)filters[f2].frequency.linearRampToValueAtTime((o.formants||[600,1700,2600])[f2]*vw[f2]*(1-0.1*cold),tt+sylDur*0.4);
+   src.gain.setValueAtTime(0.02,tt);src.gain.linearRampToValueAtTime(0.85,tt+0.06);
+   src.gain.setValueAtTime(0.85,tt+sylDur*0.72);src.gain.linearRampToValueAtTime(0.03,tt+sylDur*0.95);tt+=sylDur}
+  var out=src;
+  if(cold>0){var lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1500;src.connect(lp);out=lp}
+  var amp=c.createGain();amp.gain.value=1;out.connect(amp);amp.connect(bus);
+  var ring=null;if(o.artifact){ring=c.createOscillator();ring.frequency.value=29;var rg2=c.createGain();rg2.gain.value=0.45;ring.connect(rg2);rg2.connect(amp.gain)}
+  var nz=null,ng=null;if((o.noise||0)>0.005){nz=c.createBufferSource();nz.buffer=this.noiseBuf;nz.loop=true;
+   ng=c.createGain();ng.gain.value=o.noise*0.22;nz.connect(ng);ng.connect(bus)}
+  var extra=0;
+  if(o.challenge&&o.challenge.length){extra=o.challenge.length*0.27+0.15;var ct=t0+(o.dur||2.6)+0.12;
+   o.challenge.forEach(function(d,i){var co=c.createOscillator(),cg=c.createGain();co.type="sine";
+    co.frequency.value=460+d*55;var bs=ct+i*0.27;
+    cg.gain.setValueAtTime(0,bs);cg.gain.linearRampToValueAtTime(0.5,bs+0.03);cg.gain.setValueAtTime(0.5,bs+0.16);cg.gain.linearRampToValueAtTime(0.001,bs+0.22);
+    co.connect(cg);cg.connect(bus);co.start(bs);co.stop(bs+0.24)})}
+  var total=(o.dur||2.6)+extra+0.1;
+  osc.start(t0);osc.stop(t0+total);vib.start(t0);vib.stop(t0+total);
+  if(rough){rough.start(t0);rough.stop(t0+total)}
+  if(ring){ring.start(t0);ring.stop(t0+total)}
+  if(nz){nz.start(t0);nz.stop(t0+total)}
+  var stopped=false;
+  return{total:total,stop:function(){if(stopped)return;stopped=true;
+   try{osc.stop()}catch(e){}try{vib.stop()}catch(e){}
+   if(rough)try{rough.stop()}catch(e){}if(ring)try{ring.stop()}catch(e){}if(nz)try{nz.stop()}catch(e){}
+   setTimeout(function(){try{bus.disconnect()}catch(e){}},120)}}}
+};
+document.addEventListener("pointerdown",function once(){AE.ensure();AE.resume();document.removeEventListener("pointerdown",once)});
+
+/* ================= FEATURES ================= */
+var tdBuf=null,fqBuf=null;
+function frame(){if(!AE.analyser||!AE.ctx)return null;
+ if(!tdBuf||tdBuf.length!==AE.analyser.fftSize){tdBuf=new Float32Array(AE.analyser.fftSize);fqBuf=new Uint8Array(AE.analyser.frequencyBinCount)}
+ if(AE.analyser.getFloatTimeDomainData)AE.analyser.getFloatTimeDomainData(tdBuf);
+ else{var b=new Uint8Array(tdBuf.length);AE.analyser.getByteTimeDomainData(b);for(var i=0;i<b.length;i++)tdBuf[i]=(b[i]-128)/128}
+ AE.analyser.getByteFrequencyData(fqBuf);
+ var rms=0;for(var i2=0;i2<tdBuf.length;i2++)rms+=tdBuf[i2]*tdBuf[i2];rms=Math.sqrt(rms/tdBuf.length);
+ var sr=AE.ctx.sampleRate,pitch=0;
+ if(rms>0.01){var minL=Math.floor(sr/400),maxL=Math.floor(sr/70),best=0,bestL=0;
+  for(var L=minL;L<=maxL;L+=2){var s=0;for(var j=0;j<tdBuf.length-L;j+=2)s+=tdBuf[j]*tdBuf[j+L];
+   if(s>best){best=s;bestL=L}}
+  if(bestL>0&&best>0.08) pitch=sr/bestL}
+ var binHz=sr/AE.analyser.fftSize,num=0,den=0,maxBin=Math.min(fqBuf.length,Math.floor(5000/binHz));
+ for(var k=1;k<maxBin;k++){var m=fqBuf[k]/255;num+=k*binHz*m;den+=m}
+ var centroid=den>0.01?num/den:0;
+ var bands=[],edges=[];for(var e=0;e<=12;e++)edges.push(80*Math.pow(4000/80,e/12));
+ for(var b2=0;b2<12;b2++){var lo=Math.max(1,Math.floor(edges[b2]/binHz)),hi=Math.max(lo+1,Math.floor(edges[b2+1]/binHz)),sum=0,n=0;
+  for(var q=lo;q<hi&&q<fqBuf.length;q++){sum+=fqBuf[q]/255;n++}bands.push(n?sum/n:0)}
+ return{rms:rms,pitch:pitch,centroid:centroid,bands:bands}}
+function finalize(frames){var good=frames.filter(function(f){return f&&f.rms>0.012});
+ if(good.length<6)return null;
+ var ps=good.map(function(f){return f.pitch}).filter(function(p){return p>60}).sort(function(a,b){return a-b});
+ var pitch=ps.length?ps[Math.floor(ps.length/2)]:0;
+ var centroid=good.reduce(function(s,f){return s+f.centroid},0)/good.length;
+ var bands=[];for(var i=0;i<12;i++)bands.push(good.reduce(function(s,f){return s+f.bands[i]},0)/good.length);
+ var norm=Math.sqrt(bands.reduce(function(s,b){return s+b*b},0))||1;
+ var nb=bands.map(function(b){return b/norm});
+ var vec=[pitch/300*2.2,centroid/3500*1.4].concat(nb.map(function(b){return b*3.2}));
+ return{vec:vec,pitch:Math.round(pitch),centroid:Math.round(centroid),bands:nb,rms:good.reduce(function(s,f){return s+f.rms},0)/good.length,variance:Math.sqrt(good.reduce(function(s,f){var d=f.rms-good.reduce(function(x,y){return x+y.rms},0)/good.length;return s+d*d},0)/good.length)}}
+function cosine(a,b){var d=0,na=0,nb2=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];na+=a[i]*a[i];nb2+=b[i]*b[i]}return d/(Math.sqrt(na)*Math.sqrt(nb2)||1)}
+
+/* ================= LAB STATE ================= */
+var SPEAKERS={alfa:{name:"Альфа",pitch:118,formants:[500,1150,2400],vibrato:4,seed:11},
+ beta:{name:"Бета",pitch:196,formants:[620,1750,2600],vibrato:5,seed:22},
+ gama:{name:"Гама",pitch:262,formants:[760,2050,2900],vibrato:6,seed:33},
+ custom:{name:"Випадковий",pitch:170,formants:[600,1600,2500],vibrato:5,seed:7}};
+var DEF={source:"demo",speaker:"beta",thr:82,noise:12,cold:0,tempo:100,viz:"wave",live:true};
+var P=Object.assign({},DEF);
+var enrolled=LS.get("enrolled",null);
+var rec={active:false,kind:null,start:0,dur:0,frames:[],handle:null,micStream:null,micNode:null,timer:null,challenge:null};
+var lastResult=null,particles=[],labVisible=true,heroVisible=true,meterT=0;
+
+function curSpeaker(){var s=Object.assign({},SPEAKERS[P.speaker]||SPEAKERS.beta);return s}
+function synthOpts(dur,challenge){var s=curSpeaker();
+ return{pitch:s.pitch,formants:s.formants,vibrato:s.vibrato,seed:s.seed,tempo:P.tempo/100,dur:dur,noise:P.noise/100,cold:P.cold/100,challenge:challenge||null}}
+
+function setStatus(cls,txt){var el=$("vizStatus");el.className="viz-status "+(cls||"");$("vizStatusTxt").textContent=txt}
+function hint(show){$("labHint").classList.toggle("hide",!show)}
+
+function stopRec(){if(rec.handle){rec.handle.stop();rec.handle=null}
+ if(rec.micNode){try{rec.micNode.disconnect()}catch(e){}rec.micNode=null}
+ if(rec.micStream){rec.micStream.getTracks().forEach(function(t){t.stop()});rec.micStream=null}
+ if(rec.timer){clearInterval(rec.timer);rec.timer=null}
+ rec.active=false;$("recBadge").classList.remove("show");
+ $("enrollBtn").removeAttribute("disabled");$("verifyBtn").removeAttribute("disabled");$("attackBtn").removeAttribute("disabled")}
+
+function startRec(kind){if(rec.active)return;
+ if(kind!=="enroll"&&!enrolled){toast("Спочатку запиши зліпок — крок 1","warn");
+  var b=$("enrollBtn");b.classList.remove("pulse");void b.offsetWidth;b.classList.add("pulse");return}
+ AE.ensure();AE.resume();
+ rec.kind=kind;rec.frames=[];rec.challenge=null;
+ var dur=2.6,extra=0;
+ if(P.live&&(kind==="verify")){rec.challenge=[0,0,0,0].map(function(){return Math.floor(Math.random()*10)});
+  $("challengeDigits").textContent=rec.challenge.join(" ");$("challengeBox").classList.add("show");extra=rec.challenge.length*0.27+0.25}
+ else $("challengeBox").classList.remove("show");
+ function begin(useMic){rec.active=true;rec.start=performance.now();
+  $("enrollBtn").setAttribute("disabled","1");$("verifyBtn").setAttribute("disabled","1");$("attackBtn").setAttribute("disabled","1");
+  $("recBadge").classList.add("show");hint(false);
+  setStatus("rec",kind==="enroll"?"ЗАПИС ЗЛІПКА…":kind==="attack"?"ВІДТВОРЕННЯ «ЗАПИСУ»…":"ПЕРЕВІРКА…");
+  if(useMic){rec.dur=(dur+extra)*1000;
+   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}}).then(function(st){
+    if(!rec.active)return;rec.micStream=st;var src=AE.ctx.createMediaStreamSource(st);src.connect(AE.analyser);rec.micNode=src;sampleLoop()
+   }).catch(function(){toast("Мікрофон недоступний — працюю в демо-режимі","warn");
+    P.source="demo";syncSrcSeg();rec.handle=AE.synth(synthOpts(dur,rec.challenge));rec.dur=(dur+extra+0.15)*1000;sampleLoop()})}
+  else{if(kind==="attack"){var es=enrolled.params||{};
+    rec.handle=AE.synth({pitch:es.pitch||196,formants:es.formants||[620,1750,2600],vibrato:es.vibrato||5,seed:es.seed||22,tempo:1,dur:2.2,noise:0.05,cold:0,artifact:false});
+    rec.dur=2350}
+   else{rec.handle=AE.synth(synthOpts(dur,rec.challenge));rec.dur=(dur+extra+0.15)*1000}
+   sampleLoop()}}
+ function sampleLoop(){rec.timer=setInterval(function(){var f=frame();if(f)rec.frames.push(f);
+   var el=(performance.now()-rec.start)/rec.dur;
+   if(el>=1){finishRec()}},80)}
+ if(kind==="attack"){begin(false);return}
+ begin(P.source==="mic")}
+
+function finishRec(){if(!rec.active)return;
+ var kind=rec.kind,challenge=rec.challenge,frames=rec.frames.slice();stopRec();
+ var model=finalize(frames);
+ if(!model){setStatus("","НЕ ЧУТНО ГОЛОСУ");hint(true);toast("Не чутно голосу. Додай гучності мікрофона або перейди в демо-режим.","err");return}
+ if(kind==="enroll"){var s=curSpeaker();
+  enrolled={vec:model.vec,pitch:model.pitch,centroid:model.centroid,bands:model.bands,
+   params:{pitch:s.pitch,formants:s.formants,vibrato:s.vibrato,seed:s.seed},
+   name:P.source==="mic"?"Мій голос":s.name,time:new Date().toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"})};
+  LS.set("enrolled",enrolled);renderEnrolled();AE.chime("enroll");
+  setStatus("ok","ЗЛІПОК ЗБЕРЕЖЕНО");toast("Зліпок записано! Тепер натисни «Перевірити голос».","ok");
+  $("verdictBox").classList.remove("show");return}
+ var pct,spoof=false,why="",chips=[];
+ if(kind==="attack"){
+  var v=enrolled.vec.map(function(x){return x*(1+(Math.random()-0.5)*0.012)});
+  pct=clamp(Math.round((cosine(enrolled.vec,v)-0.55)/0.45*100),0,100);
+  if(P.live){spoof=true;why="Запис не відповів на випадкові цифри виклику — liveness викрив підробку! Саме так банки зупиняють відтворення запису."}
+  else{why="Увага: відтворений «запис» пройшов перевірку, бо liveness вимкнено. Увімкни його на пульті й спробуй атаку ще раз."}
+  chips.push("liveness: "+(P.live?"УВІМК":"ВИМК"));chips.push("джерело: відтворення")}
+ else{pct=clamp(Math.round((cosine(enrolled.vec,model.vec)-0.55)/0.45*100),0,100);
+  var dp=Math.abs(model.pitch-enrolled.pitch),dc=Math.abs(model.centroid-enrolled.centroid);
+  chips.push("Δ висоти: "+Math.round(dp)+" Hz");chips.push("Δ тембру: "+Math.round(dc)+" Hz");
+  chips.push("шум: "+P.noise+"%");if(P.cold>0)chips.push("застуда: "+P.cold+"%");chips.push("поріг: "+P.thr+"%");
+  if(P.live){var answered=P.source==="mic"?model.variance>0.008:true;
+   if(!answered){spoof=true;why="Немає живої відповіді на виклик — схоже на запис."}
+   else chips.push("виклик: відповідь ✓")}
+  if(!spoof){if(pct>=P.thr){why="Голос збігся зі зліпком вище за поріг. "+(P.source==="mic"?"Це справді твій голос!":"Система впізнала «свого».")}
+   else{if(P.speaker!=="beta"&&enrolled.name!==(curSpeaker().name)&&P.source==="demo"&&enrolled.name!=="Мій голос")why="Це інший голос — ознаки не збіглися зі збереженим зліпком.";
+    else if(P.cold>30)why="«Застуда» змінила висоту й тембр — модель не впізнала свого. Так буває і в житті!";
+    else if(P.noise>45)why="Забагато шуму: ознаки голосу «потонули» в ньому.";
+    else why="Схожість нижча за поріг "+P.thr+"%. Спробуй знизити поріг або прибрати шум.";
+    if(P.thr>94)why+=" Занадто суворий поріг відсіює навіть своїх."}}}
+ lastResult={pct:pct,spoof:spoof,kind:kind,time:Date.now()};
+ renderVerdict(pct,spoof,why,chips)}
+
+function renderVerdict(pct,spoof,why,chips){var box=$("verdictBox");
+ box.classList.remove("grant","deny","spoof");box.classList.add("show");
+ var grant=!spoof&&pct>=P.thr;
+ box.classList.add(spoof?"spoof":grant?"grant":"deny");
+ $("stampTxt").textContent=spoof?"ПІДРОБКУ ВИКРИТО!":grant?"ДОСТУП ДОЗВОЛЕНО":"ВІДХИЛЕНО";
+ $("stampTxt").style.animation="none";void $("stampTxt").offsetWidth;$("stampTxt").style.animation="";
+ $("verdictWhy").textContent=why;
+ var g=$("gaugeFg");g.style.stroke=spoof?"var(--magenta)":grant?"var(--green)":"var(--red)";
+ g.style.strokeDashoffset=264;requestAnimationFrame(function(){requestAnimationFrame(function(){g.style.strokeDashoffset=264*(1-pct/100)})});
+ $("gaugeVal").textContent=pct+"%";
+ var cw=$("verdictChips");cw.innerHTML="";chips.forEach(function(c){var s=document.createElement("span");s.className="vchip";s.textContent=c;cw.appendChild(s)});
+ setStatus(spoof?"rec":grant?"ok":"",spoof?"ПІДРОБКА":grant?"ЗБІГ ✓":"НЕ ЗБІГЛОСЯ");
+ AE.chime(spoof?"spoof":grant?"grant":"deny");
+ if(grant&&!RM)spawnParticles();
+ box.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"})}
+
+function renderEnrolled(){var box=$("enrolledBox");
+ if(!enrolled){box.classList.remove("show");return}
+ box.classList.add("show");
+ $("enrolledMeta").textContent=enrolled.name+" • "+enrolled.pitch+" Hz • тембр "+enrolled.centroid+" Hz • "+enrolled.time;
+ var bars=$("enrolledBars");bars.innerHTML="";
+ enrolled.bands.forEach(function(b){var i=document.createElement("i");i.style.height=Math.max(8,b*100*1.6)+"%";bars.appendChild(i)});
+ $("enrolledNums").textContent="модель = ["+enrolled.vec.map(function(x){return x.toFixed(2)}).join(", ")+"]"}
+
+/* ================= CANVASES ================= */
+var heroCv=$("heroCanvas"),vizCv=$("vizCanvas"),hctx=heroCv.getContext("2d"),vctx=vizCv.getContext("2d");
+var gramBuf=document.createElement("canvas"),gctx=gramBuf.getContext("2d");
+var DPR=Math.min(2,window.devicePixelRatio||1);
+function fit(cv){var r=cv.getBoundingClientRect();if(r.width<10)return;
+ cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);
+ cv.getContext("2d").setTransform(DPR,0,0,DPR,0,0)}
+function fitAll(){fit(heroCv);fit(vizCv);
+ gramBuf.width=vizCv.width;gramBuf.height=vizCv.height;
+ gctx.setTransform(1,0,0,1,0,0);gctx.fillStyle="#0B1440";gctx.fillRect(0,0,gramBuf.width,gramBuf.height)}
+var LUT=[];(function(){var stops=[[11,20,64],[36,87,245],[0,169,206],[233,60,172],[255,209,102]];
+ for(var i=0;i<256;i++){var t=i/255*(stops.length-1),k=Math.min(stops.length-2,Math.floor(t)),f=t-k,a=stops[k],b=stops[k+1];
+  LUT.push("rgb("+Math.round(a[0]+(b[0]-a[0])*f)+","+Math.round(a[1]+(b[1]-a[1])*f)+","+Math.round(a[2]+(b[2]-a[2])*f)+")")}})();
+function grid(ctx,w,h){ctx.strokeStyle="rgba(90,120,255,.14)";ctx.lineWidth=1;ctx.beginPath();
+ for(var x=0;x<w;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,h)}for(var y=0;y<h;y+=40){ctx.moveTo(0,y);ctx.lineTo(w,y)}ctx.stroke()}
+function drawHero(t){var w=heroCv.clientWidth,h=heroCv.clientHeight;if(w<10)return;
+ hctx.clearRect(0,0,w,h);grid(hctx,w,h);
+ var active=rec.active&&AE.analyser;
+ hctx.lineWidth=2.5;hctx.strokeStyle="#4F9DFF";hctx.shadowColor="#2457F5";hctx.shadowBlur=12;hctx.beginPath();
+ if(active){if(!tdBuf)tdBuf=new Float32Array(AE.analyser.fftSize);
+  if(AE.analyser.getFloatTimeDomainData)AE.analyser.getFloatTimeDomainData(tdBuf);
+  for(var i=0;i<w;i++){var s=tdBuf[Math.floor(i/w*tdBuf.length)]||0;var y=h/2+s*h*0.42;i?hctx.lineTo(i,y):hctx.moveTo(i,y)}}
+ else{for(var x=0;x<w;x++){var env=Math.sin(x/w*Math.PI);
+   var y2=h/2+env*(Math.sin(x*0.02+t*0.0021)*h*0.16+Math.sin(x*0.043-t*0.0034)*h*0.1+Math.sin(x*0.011+t*0.0013)*h*0.07);
+   x?hctx.lineTo(x,y2):hctx.moveTo(x,y2)}}
+ hctx.stroke();hctx.shadowBlur=0;
+ hctx.strokeStyle="rgba(0,209,255,.5)";hctx.lineWidth=1.5;hctx.beginPath();
+ for(var x2=0;x2<w;x2++){var y3=h/2+Math.sin(x2*0.03+t*0.0027)*h*0.08*Math.sin(x2/w*Math.PI);x2?hctx.lineTo(x2,y3):hctx.moveTo(x2,y3)}
+ hctx.stroke()}
+function drawViz(t){var w=vizCv.clientWidth,h=vizCv.clientHeight;if(w<10)return;
+ var active=rec.active&&AE.analyser;
+ if(P.viz==="gram"){
+  if(active){if(!fqBuf)fqBuf=new Uint8Array(AE.analyser.frequencyBinCount);AE.analyser.getByteFrequencyData(fqBuf);
+   gctx.drawImage(gramBuf,-2*DPR,0);
+   var colX=gramBuf.width-2*DPR;
+   for(var y=0;y<gramBuf.height;y+=2*DPR){var bin=Math.floor(Math.pow(1-y/gramBuf.height,1.6)*300);
+    gctx.fillStyle=LUT[fqBuf[Math.min(bin,fqBuf.length-1)]||0];gctx.fillRect(colX,y,2*DPR,2*DPR)}}
+  vctx.clearRect(0,0,w,h);vctx.drawImage(gramBuf,0,0,w,h);
+  vctx.fillStyle="rgba(143,162,255,.8)";vctx.font="700 10px JetBrains Mono,monospace";
+  vctx.fillText("4 kHz",8,14);vctx.fillText("80 Hz",8,h-8);vctx.fillText("час →",w-52,h-8)}
+ else{vctx.clearRect(0,0,w,h);grid(vctx,w,h);
+  if(P.viz==="wave"){vctx.lineWidth=2.5;vctx.strokeStyle="#4F9DFF";vctx.shadowColor="#2457F5";vctx.shadowBlur=14;vctx.beginPath();
+   if(active){if(!tdBuf)tdBuf=new Float32Array(AE.analyser.fftSize);
+    if(AE.analyser.getFloatTimeDomainData)AE.analyser.getFloatTimeDomainData(tdBuf);
+    for(var i=0;i<w;i++){var s=tdBuf[Math.floor(i/w*tdBuf.length)]||0;var y2=h/2+s*h*0.44;i?vctx.lineTo(i,y2):vctx.moveTo(i,y2)}}
+   else{for(var x=0;x<w;x++){var y3=h/2+Math.sin(x*0.05+t*0.001)*2;x?vctx.lineTo(x,y3):vctx.moveTo(x,y3)}}
+   vctx.stroke();vctx.shadowBlur=0}
+  else{var n=48,bw=w/n;
+   for(var b=0;b<n;b++){var v=0;
+    if(active){if(!fqBuf)fqBuf=new Uint8Array(AE.analyser.frequencyBinCount);AE.analyser.getByteFrequencyData(fqBuf);
+     v=fqBuf[Math.floor(Math.pow(b/n,1.5)*300)]/255}
+    else v=0.04+0.02*Math.sin(b*0.6+t*0.002);
+    var bh=Math.max(3,v*h*0.92);
+    vctx.fillStyle=LUT[Math.min(255,Math.floor(v*255))];
+    vctx.fillRect(b*bw+1.5,h-bh,bw-3,bh)}}}
+ if(particles.length){for(var p=particles.length-1;p>=0;p--){var pt=particles[p];
+  pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=0.12;pt.life-=0.016;
+  if(pt.life<=0){particles.splice(p,1);continue}
+  vctx.globalAlpha=Math.max(0,pt.life);vctx.fillStyle=pt.c;
+  vctx.fillRect(pt.x,pt.y,pt.s,pt.s);vctx.globalAlpha=1}}
+function spawnParticles(){var w=vizCv.clientWidth,cols=["#2457F5","#00A9CE","#7A3BFF","#E93CAC","#EE9B00","#0FA968"];
+ for(var i=0;i<60;i++)particles.push({x:Math.random()*w,y:-10-Math.random()*40,vx:(Math.random()-0.5)*2.4,vy:1+Math.random()*2.4,s:3+Math.random()*5,c:cols[i%6],life:1.2+Math.random()*0.7})}
+
+var vecBars=[];(function(){var vm=$("vecMini");for(var i=0;i<12;i++){var b=document.createElement("i");vm.appendChild(b);vecBars.push(b)}})();
+function meters(t){if(t-meterT<140)return;meterT=t;
+ var f=rec.active?frame():null;
+ if(f&&f.rms>0.01){$("meterPitch").textContent=f.pitch?Math.round(f.pitch):"—";
+  $("meterCentroid").textContent=Math.round(f.centroid);
+  $("heroHz").textContent=f.pitch?Math.round(f.pitch):"—";$("heroTmb").textContent=Math.round(f.centroid);
+  for(var i=0;i<12;i++)vecBars[i].style.height=Math.max(8,f.bands[i]*260)+"%"}
+ else if(!rec.active){$("meterPitch").textContent="—";$("meterCentroid").textContent="—";
+  for(var j=0;j<12;j++)vecBars[j].style.height="8%";
+  if(!RM){$("heroHz").textContent=Math.round(196+Math.sin(t*0.0006)*6);$("heroTmb").textContent=Math.round(1750+Math.sin(t*0.0004)*60)}}}
+
+function loop(t){if(heroVisible)drawHero(t);if(labVisible){drawViz(t);meters(t)}
+ if(rec.active){var el=clamp((performance.now()-rec.start)/rec.dur,0,1);
+  $("recFg").style.strokeDashoffset=82*(1-el);
+  $("recTime").textContent=Math.max(0,(rec.dur-(performance.now()-rec.start))/1000).toFixed(1)}
+ requestAnimationFrame(loop)}
+
+/* ================= UI BINDINGS ================= */
+function sliderFill(inp){var p=(inp.value-inp.min)/(inp.max-inp.min)*100;inp.style.setProperty("--p",p+"%")}
+function bindRange(id,valId,key,fmt){var inp=$(id);
+ inp.addEventListener("input",function(){P[key]=+inp.value;$(valId).textContent=fmt(+inp.value);sliderFill(inp);
+  if(key==="thr"&&lastResult&&!lastResult.spoof){var grant=lastResult.pct>=P.thr;
+   var box=$("verdictBox");box.classList.remove("grant","deny");box.classList.add(grant?"grant":"deny");
+   $("stampTxt").textContent=grant?"ДОСТУП ДОЗВОЛЕНО":"ВІДХИЛЕНО";
+   $("gaugeFg").style.stroke=grant?"var(--green)":"var(--red)"}});
+ sliderFill(inp)}
+bindRange("thrRange","thrVal","thr",function(v){return v+"%"});
+bindRange("noiseRange","noiseVal","noise",function(v){return v+"%"});
+bindRange("coldRange","coldVal","cold",function(v){return v+"%"});
+bindRange("tempoRange","tempoVal","tempo",function(v){return (v/100).toFixed(1)+"×"});
+$("speakerSel").addEventListener("change",function(){P.speaker=this.value;toast("Демо-голос: "+curSpeaker().name)});
+function syncSrcSeg(){$$("#srcSeg button").forEach(function(b){b.classList.toggle("on",b.dataset.src===P.source)})}
+$$("#srcSeg button").forEach(function(b){b.addEventListener("click",function(){P.source=b.dataset.src;syncSrcSeg();
+ toast(P.source==="mic"?"Мікрофон: дозвіл запитається під час запису":"Демо-режим: синтезовані голоси")})});
+$$("#segViz button").forEach(function(b){b.addEventListener("click",function(){P.viz=b.dataset.viz;
+ $$("#segViz button").forEach(function(x){x.classList.toggle("on",x===b)});
+ if(P.viz==="gram"){gctx.fillStyle="#0B1440";gctx.fillRect(0,0,gramBuf.width,gramBuf.height)}})});
+$("liveToggle").addEventListener("click",function(){P.live=!P.live;this.setAttribute("aria-checked",P.live);
+ toast(P.live?"Liveness увімкнено: система даватиме випадкові цифри":"Liveness вимкнено — спробуй «Атаку» і побачиш ризик!",P.live?"ok":"warn")});
+$("enrollBtn").addEventListener("click",function(){startRec("enroll")});
+$("verifyBtn").addEventListener("click",function(){startRec("verify")});
+$("attackBtn").addEventListener("click",function(){startRec("attack")});
+$("enrolledDel").addEventListener("click",function(){enrolled=null;LS.set("enrolled",null);renderEnrolled();
+ $("verdictBox").classList.remove("show");toast("Зліпок видалено","warn")});
+$("randBtn").addEventListener("click",function(){var r=Math.random;
+ SPEAKERS.custom={name:"Випадковий",pitch:Math.round(90+r()*190),
+  formants:[Math.round(420+r()*380),Math.round(1100+r()*1000),Math.round(2300+r()*700)],
+  vibrato:3+r()*5,seed:Math.floor(r()*99999)};
+ P.speaker="custom";$("speakerSel").value="custom";
+ P.noise=Math.round(r()*25);$("noiseRange").value=P.noise;$("noiseVal").textContent=P.noise+"%";sliderFill($("noiseRange"));
+ toast("🎲 Новий випадковий голос: ≈"+SPEAKERS.custom.pitch+" Hz")});
+$("resetBtn").addEventListener("click",function(){P=Object.assign({},DEF);
+ $("thrRange").value=P.thr;$("noiseRange").value=P.noise;$("coldRange").value=P.cold;$("tempoRange").value=P.tempo;
+ $("thrVal").textContent="82%";$("noiseVal").textContent="12%";$("coldVal").textContent="0%";$("tempoVal").textContent="1.0×";
+ ["thrRange","noiseRange","coldRange","tempoRange"].forEach(function(id){sliderFill($(id))});
+ $("speakerSel").value="beta";$("liveToggle").setAttribute("aria-checked","true");syncSrcSeg();
+ $$("#segViz button").forEach(function(x){x.classList.toggle("on",x.dataset.viz==="wave")});
+ $("verdictBox").classList.remove("show");$("challengeBox").classList.remove("show");lastResult=null;
+ setStatus("","ОЧІКУВАННЯ");hint(true);toast("Пульт скинуто до стандартних налаштувань")});
+function download(name,blob){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},400)}
+$("exportJsonBtn").addEventListener("click",function(){
+ var data={project:"Voiceprint Lab • Інформатика 6 клас",exported:new Date().toISOString(),params:P,enrolled:enrolled,lastResult:lastResult};
+ download("voiceprint.json",new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+ toast("Експортовано voiceprint.json — зліпок і параметри","ok")});
+$("exportPngBtn").addEventListener("click",function(){try{vizCv.toBlob(function(b){if(b){download("voiceprint.png",b);toast("Знімок візуалізації збережено","ok")}})}catch(e){toast("Не вдалося зберегти PNG","err")}});
+
+/* sound toggle */
+function syncSound(){var b=$("soundBtn");b.classList.toggle("muted",AE.muted);b.setAttribute("aria-pressed",String(!AE.muted));
+ b.title=AE.muted?"Звук вимкнено — натисни, щоб увімкнути":"Звук увімкнено — натисни, щоб вимкнути";
+ $("icoSoundOn").style.display=AE.muted?"none":"block";$("icoSoundOff").style.display=AE.muted?"block":"none"}
+$("soundBtn").addEventListener("click",function(){AE.ensure();AE.setMuted(!AE.muted);syncSound();
+ toast(AE.muted?"🔇 Звук вимкнено":"🔊 Звук увімкнено")});
+syncSound();
+
+/* modes audio */
+function playMode(btn,card,free){if(!AE.ensure())return;AE.resume();
+ var s=curSpeaker();card.classList.add("playing");btn.setAttribute("disabled","1");
+ var h=AE.synth({pitch:s.pitch,formants:s.formants,vibrato:free?7:4,seed:free?Math.floor(Math.random()*9999):42,
+  tempo:free?1.3:0.9,dur:free?2.4:2.0,noise:0.03,cold:0});
+ setTimeout(function(){card.classList.remove("playing");btn.removeAttribute("disabled");if(h)h.stop()},free?2600:2200)}
+$("modePhraseBtn").addEventListener("click",function(){playMode(this,$("modeCardA"),false)});
+$("modeFreeBtn").addEventListener("click",function(){playMode(this,$("modeCardB"),true)});
+
+/* ================= SCALE ================= */
+var PROS=[{id:"p1",w:2,t:"Зручно",s:"Не треба запам'ятовувати паролі"},{id:"p2",w:2,t:"Швидко",s:"Перевірка за кілька секунд"},
+ {id:"p3",w:3,t:"Дистанційно",s:"Достатньо телефона — без сканера"},{id:"p4",w:1,t:"Завжди з тобою",s:"Голос не забудеш і не загубиш"},
+ {id:"p5",w:1,t:"Вільні руки",s:"Говориш, навіть коли руки зайняті"},{id:"p6",w:1,t:"Важко підглянути",s:"Пароль підглядають — голос ні"}];
+var CONS=[{id:"c1",w:1,t:"Шум заважає",s:"Вулиця й транспорт псують перевірку"},{id:"c2",w:1,t:"Голос змінюється",s:"Застуда, втома, вік"},
+ {id:"c3",w:1,t:"Бувають помилки",s:"Може сплутати схожі голоси"},{id:"c4",w:2,t:"Запис можна відтворити",s:"Шахрай програє твій запис"},
+ {id:"c5",w:3,t:"ШІ-діпфейки",s:"Голос копіюють із 3 секунд"},{id:"c6",w:2,t:"Голос не секрет",s:"Його легко записати без дозволу"}];
+var activeW=new Set(PROS.concat(CONS).map(function(x){return x.id}));
+function chipEl(item,side){var b=document.createElement("button");b.className="wchip on";b.dataset.id=item.id;
+ b.innerHTML='<span class="wd">'+item.w+'</span><span><b>'+item.t+'</b><small>'+item.s+'</small></span>';
+ b.setAttribute("aria-pressed","true");
+ b.addEventListener("click",function(){if(activeW.has(item.id)){activeW.delete(item.id);b.classList.remove("on");b.setAttribute("aria-pressed","false")}
+  else{activeW.add(item.id);b.classList.add("on");b.setAttribute("aria-pressed","true")}updateScale()});
+ return b}
+PROS.forEach(function(p){$("prosList").appendChild(chipEl(p,"pros"))});
+CONS.forEach(function(c){$("consList").appendChild(chipEl(c,"cons"))});
+function sumW(list){return list.reduce(function(s,x){return s+(activeW.has(x.id)?x.w:0)},0)}
+function updateScale(){var sp=sumW(PROS),sc=sumW(CONS),diff=sp-sc,a=clamp(diff*1.7,-16,16);
+ var beam=$("beamG"),pl=$("panLG"),pr=$("panRG");
+ beam.style.transformOrigin="215px 96px";beam.style.transform="rotate("+a+"deg)";
+ pl.style.transformOrigin="75px 96px";pl.style.transform="rotate("+(-a)+"deg)";
+ pr.style.transformOrigin="355px 96px";pr.style.transform="rotate("+(-a)+"deg)";
+ $("prosCnt").textContent=sp;$("consCnt").textContent=sc;
+ var v=$("scaleVerdict");
+ if(diff>=4)v.textContent="✅ Переваги переважують! Технологія зручна — але лише разом із захистом від підробок.";
+ else if(diff<=-4)v.textContent="⚠️ Ризики переважують! Сам по собі голос — слабкий захист: додай liveness і ПІН-код.";
+ else v.textContent="⚖️ Майже рівновага. Саме тому голос поєднують з іншими перевірками — двофакторна аутентифікація.";
+}
+$("scaleReset").addEventListener("click",function(){activeW=new Set(PROS.concat(CONS).map(function(x){return x.id}));
+ $$(".wchip").forEach(function(c){c.classList.add("on");c.setAttribute("aria-pressed","true")});updateScale()});
+updateScale();
+
+/* ================= DEEPFAKE GAME ================= */
+var df={round:1,fake:Math.random()<0.5?"A":"B",streak:0,answered:false,base:0,seed:1};
+function dfNew(){df.round++;df.fake=Math.random()<0.5?"A":"B";df.answered=false;
+ df.base=Math.round(110+Math.random()*130);df.seed=Math.floor(Math.random()*99999);
+ $("dfRound").textContent="РАУНД "+df.round;$("dfResult").className="df-result";
+ $("dfResult").textContent="Послухай обидва голоси, зроби припущення.";
+ $("dfNext").setAttribute("disabled","1");$("dfGuessA").removeAttribute("disabled");$("dfGuessB").removeAttribute("disabled")}
+df.base=Math.round(110+Math.random()*130);df.seed=Math.floor(Math.random()*99999);
+function dfPlay(side){if(!AE.ensure())return;AE.resume();
+ var btn=side==="A"?$("dfPlayA"):$("dfPlayB");btn.classList.add("playing");
+ var h=AE.synth({pitch:df.base,formants:[600,1650,2550],vibrato:5,seed:df.seed,tempo:1.1,dur:1.5,noise:0.02,cold:0,artifact:side===df.fake});
+ setTimeout(function(){btn.classList.remove("playing");if(h)h.stop()},1750)}
+$("dfPlayA").addEventListener("click",function(){dfPlay("A")});
+$("dfPlayB").addEventListener("click",function(){dfPlay("B")});
+function dfGuess(side){if(df.answered)return;df.answered=true;
+ var ok=side===df.fake,res=$("dfResult");
+ if(ok){df.streak++;res.className="df-result good";res.textContent="🎯 Точно! Підробка — голос "+(df.fake==="A"?"А":"Б")+". Чуєш металевий призвук і «сходинки» тону?";AE.chime("good")}
+ else{df.streak=0;res.className="df-result bad";res.textContent="❌ Ні! Підробкою був голос "+(df.fake==="A"?"А":"Б")+". Послухай ще раз — у робота тон стрибає східцями.";AE.chime("bad")}
+ $("dfStreak").textContent=df.streak;
+ $("dfGuessA").setAttribute("disabled","1");$("dfGuessB").setAttribute("disabled","1");$("dfNext").removeAttribute("disabled")}
+$("dfGuessA").addEventListener("click",function(){dfGuess("A")});
+$("dfGuessB").addEventListener("click",function(){dfGuess("B")});
+$("dfNext").addEventListener("click",dfNew);
+
+/* ================= FACTS NAV ================= */
+$("factPrev").addEventListener("click",function(){$("factsRow").scrollBy({left:-340,behavior:RM?"auto":"smooth"})});
+$("factNext").addEventListener("click",function(){$("factsRow").scrollBy({left:340,behavior:RM?"auto":"smooth"})});
+
+/* ================= SAFETY ================= */
+var savedChecks=LS.get("checks",[]);
+$$("#checkList input").forEach(function(inp){inp.checked=savedChecks.indexOf(inp.dataset.key)>=0;
+ inp.addEventListener("change",updateSafety)});
+function updateSafety(){var keys=$$("#checkList input").filter(function(i){return i.checked}).map(function(i){return i.dataset.key});
+ LS.set("checks",keys);$("safetyCount").textContent=keys.length+" / 4";$("safetyBar").style.width=keys.length/4*100+"%";
+ if(keys.length===4)toast("🛡️ Ти знаєш усі правила безпеки!","ok")}
+$("safetyReset").addEventListener("click",function(){$$("#checkList input").forEach(function(i){i.checked=false});updateSafety()});
+updateSafety();
+
+/* ================= QUIZ ================= */
+var QUIZ=[
+ {q:"Що таке голосовий зліпок?",o:["Аудіозапис твоєї розмови","Цифрова математична модель голосу","Пароль із випадкових літер","Фото голосових зв'язок"],a:1,e:"Зліпок — це набір чисел (ознак голосу), а не запис. «Прослухати» його не можна."},
+ {q:"Що зберігає банк у базі замість запису розмов?",o:["Набір чисел — ознаки голосу","Відео з камери","Твій пароль від застосунку","Усі SMS клієнта"],a:0,e:"Зберігають математичну модель. Це безпечніше за зберігання аудіозаписів."},
+ {q:"Скільки секунд запису достатньо ШІ VALL-E, щоб скопіювати голос?",o:["1 година","10 хвилин","3 секунди","1 доба"],a:2,e:"Усього 3 секунди (Microsoft, 2023)! Тому системи вчаться викривати діпфейки."},
+ {q:"Навіщо потрібна перевірка «живого» голосу (liveness)?",o:["Щоб голос був гучнішим","Щоб викрити відтворення запису та діпфейки","Щоб система працювала швидше","Для красивого інтерфейсу"],a:1,e:"Випадкові цифри з екрана не може назвати заздалегідь зроблений запис — ти це перевірив кнопкою «Атака»."},
+ {q:"Який захист найнадійніший?",o:["Лише голос","Дуже гучний мікрофон","Голос + ПІН-код (два фактори)","Короткий пароль"],a:2,e:"Двофакторна перевірка: навіть підроблений голос не допоможе без другого фактора."}];
+var qz={i:0,score:0,answered:false,best:LS.get("quizBest",null)};
+function qDots(){var d=$("qDots");d.innerHTML="";QUIZ.forEach(function(_,i){var s=document.createElement("i");
+ if(i<qz.i)s.className=qz.marks&&qz.marks[i]?"done":"bad";else if(i===qz.i)s.className="cur";d.appendChild(s)})}
+function qRender(){qz.answered=false;qDots();
+ $("qText").textContent=(qz.i+1)+". "+QUIZ[qz.i].q;
+ var w=$("qOpts");w.innerHTML="";var letters=["А","Б","В","Г"];
+ QUIZ[qz.i].o.forEach(function(opt,i){var b=document.createElement("button");b.className="q-opt";
+  b.innerHTML='<span class="ql">'+letters[i]+'</span><span>'+opt+'</span>';
+  b.addEventListener("click",function(){qAnswer(i,b)});w.appendChild(b)});
+ $("qFeed").textContent="";$("qFeed").className="q-feed";$("qNext").setAttribute("disabled","1");
+ $("qNext").textContent=qz.i===QUIZ.length-1?"Результат ★":"Далі →"}
+function qAnswer(i,btn){if(qz.answered)return;qz.answered=true;
+ if(!qz.marks)qz.marks=[];
+ var right=QUIZ[qz.i].a,ok=i===right;
+ qz.marks[qz.i]=ok;if(ok)qz.score++;
+ $$("#qOpts .q-opt").forEach(function(b,j){b.setAttribute("disabled","1");
+  if(j===right)b.classList.add("right");else if(j===i&&!ok)b.classList.add("wrong")});
+ var f=$("qFeed");f.className="q-feed "+(ok?"good":"bad");
+ f.textContent=(ok?"✓ Правильно! ":"✗ Не зовсім. ")+QUIZ[qz.i].e;
+ AE.chime(ok?"good":"bad");$("qNext").removeAttribute("disabled");qDots()}
+$("qNext").addEventListener("click",function(){if(qz.i<QUIZ.length-1){qz.i++;qRender()}
+ else{$("qPanel").style.display="none";$("qFinal").style.display="block";
+  $("qFinalScore").textContent=qz.score;
+  var msg=qz.score===5?"🏆 Ідеально! Ти справжній експерт з голосової біометрії.":qz.score>=4?"💪 Чудово! Ще трохи — і буде ідеально.":qz.score>=3?"👍 Непогано! Переглянь лабораторію й спробуй ще раз.":"📚 Варто повернутися до розділів вище — і все вийде!";
+  $("qFinalMsg").textContent=msg;
+  if(qz.best==null||qz.score>qz.best){qz.best=qz.score;LS.set("quizBest",qz.best);toast("🎉 Новий рекорд: "+qz.score+"/5","ok")}
+  $("qBest").textContent="рекорд: "+qz.best+"/5";AE.chime(qz.score>=4?"grant":"good")}});
+$("qAgain").addEventListener("click",function(){qz.i=0;qz.score=0;qz.marks=[];
+ $("qPanel").style.display="block";$("qFinal").style.display="none";qRender()});
+if(qz.best!=null)$("qBest").textContent="рекорд: "+qz.best+"/5";
+qz.marks=[];qRender();
+
+/* ================= NAV / SCROLL / REVEAL ================= */
+var nav=$("navbar"),menuOpen=false;
+$("menuBtn").addEventListener("click",function(){menuOpen=!menuOpen;
+ $("mobileMenu").classList.toggle("open",menuOpen);this.setAttribute("aria-expanded",String(menuOpen))});
+$$("#mobileMenu a").forEach(function(a){a.addEventListener("click",function(){menuOpen=false;
+ $("mobileMenu").classList.remove("open");$("menuBtn").setAttribute("aria-expanded","false")})});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&menuOpen){menuOpen=false;
+ $("mobileMenu").classList.remove("open");$("menuBtn").setAttribute("aria-expanded","false")}});
+var ticking=false;
+function onScroll(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;
+ var y=window.scrollY||document.documentElement.scrollTop;
+ nav.classList.toggle("scrolled",y>10);
+ var max=document.documentElement.scrollHeight-window.innerHeight;
+ $("progressBar").style.width=(max>0?y/max*100:0)+"%";
+ var sec=$("steps"),r=sec.getBoundingClientRect();
+ var p=clamp((window.innerHeight*0.85-r.top)/(r.height+window.innerHeight*0.3),0,1);
+ $("stepsRow").style.setProperty("--sp",p.toFixed(3))})}
+window.addEventListener("scroll",onScroll,{passive:true});onScroll();
+if("IntersectionObserver" in window){
+ var revIO=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");revIO.unobserve(e.target)}})},{threshold:0.12});
+ $$(".rev").forEach(function(el){revIO.observe(el)});
+ var secIO=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
+  $$("#navLinks a").forEach(function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id)})}})},{rootMargin:"-40% 0px -55% 0px"});
+ ["bio","lab","apps","security","facts","quiz"].forEach(function(id){var el=$(id);if(el)secIO.observe(el)});
+ var visIO=new IntersectionObserver(function(es){es.forEach(function(e){
+  if(e.target===heroCv)heroVisible=e.isIntersecting;if(e.target===vizCv)labVisible=e.isIntersecting})},{threshold:0.02});
+ visIO.observe(heroCv);visIO.observe(vizCv);
+ var cntIO=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;cntIO.unobserve(e.target);
+  var target=+e.target.dataset.n,el=e.target,t0=performance.now();
+  function step(t){var p=clamp((t-t0)/1100,0,1),v=Math.round(target*(1-Math.pow(1-p,3)));
+   el.textContent=v.toLocaleString("uk-UA");if(p<1)requestAnimationFrame(step)}
+  if(RM)el.textContent=target.toLocaleString("uk-UA");else requestAnimationFrame(step)})},{threshold:0.4});
+ [["statA",3],["statB",220000],["statC",1000000]].forEach(function(pair){var el=$(pair[0]);el.dataset.n=pair[1];cntIO.observe(el)});
+}else{$$(".rev").forEach(function(el){el.classList.add("in")});
+ $("statA").textContent="3";$("statB").textContent="220 000";$("statC").textContent="1 000 000"}
+$("tickIn").innerHTML+=$("tickIn").innerHTML;
+
+/* ================= INIT ================= */
+var rsT=null;
+window.addEventListener("resize",function(){clearTimeout(rsT);rsT=setTimeout(fitAll,150)});
+fitAll();renderEnrolled();
+if(enrolled)setStatus("ok","ЗЛІПОК Є — ПЕРЕВІРЯЙ!");
+$("year").textContent=new Date().getFullYear();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
